@@ -1,0 +1,7 @@
+# Changes here affect releases, signing or everyone's dependencies.
+/.github/ @Jatinprajapati7869
+/apps/desktop/updates.cjs @Jatinprajapati7869
+/apps/desktop/package-mac.mjs @Jatinprajapati7869
+/apps/desktop/package-win.mjs @Jatinprajapati7869
+/apps/desktop/build-media.sh @Jatinprajapati7869
+/bun.lock @Jatinprajapati7869

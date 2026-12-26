@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="desk" x2=".6" y2="1"><stop stop-color="#6458ff"/><stop offset="1" stop-color="#271885"/></linearGradient>
+<linearGradient id="paper" x2=".3" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#dddfff"/></linearGradient>
+<linearGradient id="lead" x2="0" y2="1"><stop stop-color="#ffed89"/><stop offset="1" stop-color="#ff9d31"/></linearGradient>
+</defs>
+<rect x="24" y="24" width="976" height="976" rx="236" fill="url(#desk)"/>
+<g transform="rotate(-9 475 520)">
+<path fill="#20106d" opacity=".5" transform="translate(0 32)" d="M260 152H580L774 346V756Q774 858 672 858H260Q158 858 158 756V254Q158 152 260 152"/>
+<path fill="url(#paper)" d="M260 152H580L774 346V756Q774 858 672 858H260Q158 858 158 756V254Q158 152 260 152"/>
+<path fill="#aaa4ff" d="M580 152V271Q580 346 655 346H774Z"/>
+<path fill="#4934d9" d="M320 357Q320 314 359 336L558 455Q598 479 558 503L359 618Q320 641 320 596Z"/>
+<path d="M270 731Q321 678 383 714T505 716" fill="none" stroke="#4832d4" stroke-width="36" stroke-linecap="round"/>
+</g>
+<g transform="translate(537 754) rotate(-46)">
+<path d="M-36 0L113-93H520Q578-93 578-35V35Q578 93 520 93H113Z" fill="#2b1986" stroke="#2b1986" stroke-width="30" stroke-linejoin="round"/>
+<path d="M35 0L118-78H442V78H118Z" fill="#ffe2bc"/>
+<path d="M115-78H442V78H115L132 25L115 0L132-25Z" fill="url(#lead)"/>
+<path d="M438-78H520Q563-78 563-35V35Q563 78 520 78H438Z" fill="#ff6474"/>
+<path d="M421-78H457V78H421Z" fill="white"/>
+</g></svg>

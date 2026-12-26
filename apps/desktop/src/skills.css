@@ -1,0 +1,197 @@
+﻿.skills {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 1050px;
+  margin: auto;
+  color: var(--ink);
+  padding: 0 28px;
+}
+.skills-bar,
+.skills-row,
+.skills button,
+.skills h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.skills-bar {
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.skills h1 {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  margin-right: auto;
+}
+.skills h2 {
+  font-size: 16px;
+}
+.skills-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 10px 40px 0;
+  scrollbar-width: thin;
+}
+.skills fieldset {
+  border: none;
+  min-width: 0;
+  padding: 0;
+}
+.skills fieldset,
+.skills-body,
+.director,
+.skill-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skills-body > * {
+  flex-shrink: 0;
+}
+.skills-row {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.skills-row > input,
+.skills label {
+  flex: 1;
+  min-width: 100px;
+}
+.skills label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.skills :is(button, input:not([hidden]), select, textarea) {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 9px;
+  border: 1px solid var(--stroke);
+  font: inherit;
+  padding: 8px 11px;
+  min-height: 36px;
+  max-width: 100%;
+  min-width: 0;
+}
+.skills :is(input, textarea, select) {
+  width: 100%;
+}
+.skills select {
+  appearance: auto;
+}
+.skills .skills-row > select {
+  width: auto;
+}
+.skills button {
+  font-weight: 550;
+  justify-content: center;
+  cursor: pointer;
+}
+.skills button:hover {
+  background: var(--pressed);
+}
+.skills :focus-visible {
+  outline: 2px solid #8075ff;
+  outline-offset: 1px;
+}
+.skills button.desk-primary {
+  background: #5542d9;
+  color: white;
+}
+.skills p,
+.skills span,
+.skills small {
+  color: var(--muted);
+  line-height: 1.48;
+  font-weight: 400;
+}
+.skills p[role="alert"] {
+  color: light-dark(#aa2828, #ff9b89);
+}
+.director {
+  background: linear-gradient(108deg, #786bff1a, #8885ff06);
+  border: 1px solid #8672ff40;
+  border-radius: 16px;
+  padding: 18px;
+}
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
+  gap: 10px;
+}
+.skills button.skill-card {
+  padding: 16px;
+  align-items: start;
+  justify-content: start;
+  flex-direction: column;
+  text-align: left;
+  gap: 6px;
+  min-height: 135px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.skill-card strong {
+  font-size: 15px;
+}
+.skill-card small {
+  color: light-dark(#5645c1, #b9afff);
+  font-weight: 600;
+}
+.skill-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.skill-compare :is(video, iframe) {
+  width: 100%;
+  height: clamp(150px, 30vh, 360px);
+  background: #101012;
+  border: 0;
+  border-radius: 12px;
+}
+.skill-notes {
+  gap: 6px;
+}
+.skill-grid:empty:after {
+  content: "No matching skills. Try another term or category.";
+  color: var(--muted);
+}
+
+.skills button.skill-card,
+.skill-card span,
+.skill-card strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.skills .skills-row > input:not([hidden]) {
+  flex: 1 1 150px;
+  width: auto;
+}
+.skills .skills-row {
+  align-items: center;
+}
+.skills .skills-row label {
+  min-width: 0;
+}
+.skills .skills-row select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.skills button[aria-pressed="true"] {
+  background: #5542d9;
+  color: white;
+}
+.skills .director .skills-row:last-child {
+  align-items: center;
+}
+.skills .skills-row label > select {
+  width: 100%;
+}
+.skills :is(button, select):disabled {
+  opacity: 0.65;
+  cursor: default;
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'unsafe-inline'"
+/>
+<style>
+  :root {
+    color-scheme: light dark;
+    font:
+      14px "Segoe UI",
+      sans-serif;
+    accent-color: Highlight;
+  }
+  body {
+    margin: 0;
+    background: light-dark(#f5f6f8, #202124);
+    color: CanvasText;
+  }
+  main {
+    padding: 20px 24px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 18px;
+  }
+  h2 {
+    font-size: 15px;
+    margin: 24px 0 8px;
+  }
+  section {
+    background: light-dark(white, #2d2e30);
+    border: 1px solid #8883;
+    border-radius: 8px;
+    padding: 4px 14px;
+  }
+  label,
+  div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: space-between;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+  }
+  section > * + * {
+    border-top: 1px solid #8883;
+  }
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+    background: light-dark(#fafafa, #38393b);
+    border: 1px solid #8886;
+    border-radius: 5px;
+    padding: 6px 10px;
+    max-width: 60%;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:hover {
+    background: light-dark(#edf3ff, #454851);
+  }
+  button[type="submit"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  small,
+  p {
+    opacity: 0.8;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 8px 0;
+  }
+</style>
+<main></main>
