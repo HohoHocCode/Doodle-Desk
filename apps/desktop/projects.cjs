@@ -22,7 +22,13 @@ async function atomic(path, data) {
       typeof data === "string" ? data : JSON.stringify(data, null, 2),
       { flag: "wx" }
     )
-    await fs.rename(tmp, path)
+    for(let attempt=0;;attempt++){
+      try {await fs.rename(tmp,path);break}
+      catch(error){
+        if(process.platform!=="win32"||!["EPERM","EBUSY","EACCES"].includes(error.code)||attempt>=6)throw error
+        await require("node:timers/promises").setTimeout(20*2**attempt)
+      }
+    }
   } finally {
     await fs.rm(tmp, { force: true })
   }

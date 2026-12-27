@@ -724,4 +724,4 @@ function subtitles(clips, track, format) {
     "\n"
   )
 }
-module.exports = { timeline, manualContext, subtitles }
+module.exports = { withMotion, timeline, manualContext, subtitles }

@@ -42,7 +42,7 @@ Sound design|Place a supplied effect at a visual change with fades.
 Shorts|Extract an energetic vertical excerpt.
 Reframe|Crop for a different aspect ratio around moving content.
 Podcast|Reduce silent gaps and add a speaker lower third.
-Product ad|Build a demonstration montage with approved copy.
+Product ad|Animate product photos or cut a video montage with approved copy.
 Brand consistency|Apply your saved accent, type and label.
 Reference analysis|Measure color, motion and typical shot duration.
 Subtitle translation|Time translated lines to transcript phrases and export subtitles.
@@ -86,6 +86,8 @@ function validate(input) {
     ![o.start, o.end, o.target].every(
       (n) => Number.isFinite(n) && n >= 0 && n <= 86400
     ) ||
+    (o.weights !== undefined &&
+      (!Array.isArray(o.weights) || o.weights.length !== o.order?.length)) ||
     o.target < 0.2
   )
     throw Error("Check skill settings.")

@@ -16,12 +16,18 @@ async function fingerprint(record) {
 async function expectsAudio(record) {
   const { parse } = await import("parse5")
   const sources = videoAssets(record.video)
+  const derived = new Set()
   function audible(node) {
     const attrs = Object.fromEntries(
       (node.attrs || []).map((a) => [a.name, a.value])
     )
     if (!("muted" in attrs) && attrs["data-volume"] !== "0") {
       if (node.tagName === "audio" && attrs.src) return true
+      if (
+        node.tagName === "video" &&
+        /^(?:\.\/)?(?:edit|Versions\/Media)\//.test(attrs.src || "")
+      )
+        derived.add(attrs.src)
       if (
         node.tagName === "video" &&
         sources.some(
@@ -35,7 +41,20 @@ async function expectsAudio(record) {
     }
     return node.childNodes?.some(audible)
   }
-  return audible(parse(await fs.readFile(index(record), "utf8")))
+  if (audible(parse(await fs.readFile(index(record), "utf8")))) return true
+  const root = await fs.realpath(record.dir)
+  for (const src of derived) {
+    const rel = decodeURIComponent(src.split(/[?#]/)[0]).replace(/^\.\//, "")
+    if (rel.split("/").some((x) => !x || x.startsWith(".") || /[\\:]/.test(x)))
+      continue
+    const path = join(root, rel)
+    if (
+      (await fs.realpath(path).catch(() => null)) === path &&
+      (await probe(path)).hasAudio
+    )
+      return true
+  }
+  return false
 }
 function render(record, destination, notify, key) {
   const tmp = join(dirname(destination), ".chop-" + randomUUID() + ".mp4")

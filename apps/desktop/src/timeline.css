@@ -379,8 +379,8 @@ main:has(> .task-page) header > #window-tools:has(.timeline-heading) {
 }
 @media (max-height: 720px) {
   .clip-fields {
-    gap: 6px;
-    padding: 10px 12px;
+    gap: 4px;
+    padding: 8px 12px;
   }
   .clip-fields label {
     gap: 2px;

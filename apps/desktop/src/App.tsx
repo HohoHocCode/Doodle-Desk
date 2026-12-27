@@ -343,6 +343,15 @@ function videoDetail(v: Video, job?: Progress) {
     threads(v).find((t) => t.id === lastThread[v.id]) ?? v
   ).messages.at(-1)
   if (last?.role === "user") return "Interrupted · Retry"
+  if (
+    !hasCut(v) &&
+    [
+      "Imported source media",
+      "Created product cutout",
+      "Generated local voiceover",
+    ].includes(last?.text || "")
+  )
+    return "Source media"
   const info = [v.project || (last?.provider && names[last.provider])]
   if (hasCut(v) && v.duration) {
     const seconds = Math.round(v.duration)
@@ -818,13 +827,13 @@ function Workspace({
       ...old,
       [id]: { threadId, provider, activity: "Connecting…" },
     }))
-    window.chop.ask(id, provider, model, effort, threadId).catch(() =>
+    window.chop.ask(id, provider, model, effort, threadId).catch((reason) =>
       setJobs((old) => ({
         ...old,
         [id]: {
           threadId,
           provider,
-          error: "Couldn’t start the agent. Try again.",
+          error: reason instanceof Error ? reason.message.split("Error: ").at(-1) : "Couldn’t start the agent. Try again.",
         },
       }))
     )
@@ -3420,7 +3429,20 @@ function Workspace({
               firstRun={firstRun}
             />
           )}
-          {skillsOpen&&<Skills videos={videos} initial={video?.id} close={()=>setSkillsOpen(false)} add={v=>save(all=>[hydrate(v),...all])} finish={v=>{save(all=>[hydrate(v),...all]);open(v.id)}}/>}
+          {skillsOpen && (
+            <Skills
+              videos={videos}
+              initial={video?.id}
+              close={() => setSkillsOpen(false)}
+              add={(v) =>
+                save((all) => [hydrate(v), ...all.filter((x) => x.id !== v.id)])
+              }
+              finish={(v) => {
+                save((all) => [hydrate(v), ...all.filter((x) => x.id !== v.id)])
+                open(v.id)
+              }}
+            />
+          )}
         </main>
         {menu && <CommandMenu {...menu} close={() => setMenu(undefined)} />}
       </ManageStyles.Provider>

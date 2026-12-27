@@ -144,6 +144,7 @@ declare global {
   interface Window {
     chop: {
       windows: boolean
+      testing?: boolean
       restart(): void
       glass?(
         rect: {
@@ -186,6 +187,25 @@ declare global {
       ): Promise<{ text: string; start: number; end: number }[]>
       stopSpeech(id: string): Promise<void>
       skills():Promise<import("./Skills").Skill[]>
+      agentSkills(): Promise<import("./Skills").AgentSkill[]>
+      readAgentSkill(slug: string): Promise<import("./Skills").AgentSkillDetail>
+      importAgentSkill(
+        folder?: string
+      ): Promise<import("./Skills").AgentSkill | null>
+      removeAgentSkill(slug: string): Promise<boolean>
+      presets(): Promise<import("./Skills").PresetCatalog>
+      starterTemplates(): Promise<import("./Skills").StarterTemplate[]>
+      createTemplate(slug: string, project?: string): Promise<Video>
+      voiceover(
+        id: string,
+        text: string,
+        voice?: string
+      ): Promise<{ video: Video; asset: Asset }>
+      saveCutout(
+        id: string,
+        name: string,
+        png: string
+      ): Promise<{ video: Video; asset: Asset }>
       skillPreview(input:Record<string,unknown>):Promise<import("./Skills").Result>
       skillCancel(token:string):Promise<void>
       skillApply(key:string):Promise<Video>

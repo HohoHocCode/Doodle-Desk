@@ -77,7 +77,15 @@ function registerArtwork(handle, getLibrary, testing) {
         return svg
       } finally {
         active.delete(id)
-        if (cwd) await fs.rm(cwd, { recursive: true, force: true })
+        if (cwd)
+          await fs
+            .rm(cwd, {
+              recursive: true,
+              force: true,
+              maxRetries: 10,
+              retryDelay: 100,
+            })
+            .catch(() => {})
       }
     }
   )

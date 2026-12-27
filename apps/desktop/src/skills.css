@@ -145,7 +145,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.skill-compare :is(video, iframe) {
+.skill-compare img {
+  object-fit: contain;
+}
+.skill-compare :is(img, video, iframe) {
   width: 100%;
   height: clamp(150px, 30vh, 360px);
   background: #101012;
@@ -194,4 +197,91 @@
 .skills :is(button, select):disabled {
   opacity: 0.65;
   cursor: default;
+}
+
+.skills .shot-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 44px minmax(0, 1fr) 96px 102px 48px auto;
+  font-size: 13px;
+}
+.shot-row img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: var(--panel);
+}
+.shot-row span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shot-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.skills button.cutout-btn {
+  padding: 6px 9px;
+  min-height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.skills-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.skills button.agent-skill-card {
+  padding: 16px;
+  align-items: start;
+  justify-content: start;
+  flex-direction: column;
+  text-align: left;
+  gap: 6px;
+  min-height: 135px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.agent-skill-card strong {
+  font-size: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.agent-skill-card small {
+  color: light-dark(#5645c1, #b9afff);
+  font-weight: 600;
+}
+.agent-skill-card span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.agent-skill-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skill-badge {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+.skill-markdown {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 460px;
+  overflow: auto;
 }

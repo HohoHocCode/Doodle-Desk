@@ -131,8 +131,18 @@ async function analyze(record, asset, o, signal) {
   if ((await fs.realpath(path)) !== path || !(await fs.lstat(path)).isFile())
     throw Error("Original unavailable.")
   const info = await probe(path)
-  const start = o.start,
-    end = Math.min(o.end || info.duration, info.duration),
+  const still = asset.mime?.startsWith("image/")
+  if (still) {
+    if (!info.width || ![9, 17, 44, 46].includes(o.id))
+      throw Error(
+        "Choose Product ad for photos, or select a video for this skill."
+      )
+    info.duration = Math.min(o.target || 15, 3600)
+  }
+  const start = still ? 0 : o.start,
+    end = still
+      ? info.duration
+      : Math.min(o.end || info.duration, info.duration),
     duration = end - start
   if (duration < 0.1 || duration > 3600)
     throw Error("Select a range between 0.1 seconds and 60 minutes.")
@@ -154,7 +164,9 @@ async function analyze(record, asset, o, signal) {
             ...input,
             "-an",
             "-vf",
-            "fps=" + 1 / dt + ":round=up,scale=48:27",
+            still
+              ? "select=eq(n\\,0),scale=48:27"
+              : "fps=" + 1 / dt + ":round=up,scale=48:27",
             "-pix_fmt",
             "rgb24",
             "-f",

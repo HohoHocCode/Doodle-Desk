@@ -120,7 +120,9 @@ try {
   await button("Check again").click()
   await expect(button("Copy codex login")).toBeVisible()
   await shot("guide-sign-in")
-  await button("Terminal").press("Enter")
+  await button(process.platform === "win32" ? "PowerShell" : "Terminal").press(
+    "Enter"
+  )
   await button("Copy codex login").press("Enter")
   await expect(p.getByText("Copied")).toBeVisible()
   expect(await p.evaluate(() => globalThis.copiedCommand)).toBe("codex login")

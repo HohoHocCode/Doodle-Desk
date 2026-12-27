@@ -295,7 +295,7 @@ async function download(root, url, signal) {
         reject(
           Error(
             e.code === "ENOENT"
-              ? "The video downloader is unavailable. Reinstall Doodle Desk and try again."
+              ? "Install yt-dlp on PATH and restart, or attach a local file. For a product page, upload its photos."
               : e.message
           )
         )

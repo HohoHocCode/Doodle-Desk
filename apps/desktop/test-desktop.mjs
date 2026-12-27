@@ -16,6 +16,7 @@ for (const file of [
   "clip-tools",
   "preview",
   "skills",
+  "photo",
   win ? "windows" : "",
 ]) {
   run(

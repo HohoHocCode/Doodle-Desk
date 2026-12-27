@@ -1,0 +1,282 @@
+[
+  {
+    "slug": "hyperframes",
+    "category": "Core",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/hyperframes/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 8561
+  },
+  {
+    "slug": "reverse-any-video",
+    "category": "Reference",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/reverse-any-video/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5431
+  },
+  {
+    "slug": "style-sampling",
+    "category": "Reference",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/style-sampling/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5351
+  },
+  {
+    "slug": "slideshow",
+    "category": "Product",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/slideshow/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5260
+  },
+  {
+    "slug": "media-use",
+    "category": "Core",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/media-use/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5492
+  },
+  {
+    "slug": "remotion-to-hyperframes",
+    "category": "Core",
+    "repo": "heygen-com/hyperframes",
+    "file": "skills/remotion-to-hyperframes/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5372
+  },
+  {
+    "slug": "motion-doctrine",
+    "category": "Motion",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/motion-doctrine/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 11821
+  },
+  {
+    "slug": "captions-overlay",
+    "category": "Captions",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/captions-overlay/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5752
+  },
+  {
+    "slug": "changelog-video",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/changelog-video/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 13993
+  },
+  {
+    "slug": "cut-the-curve",
+    "category": "Motion",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/cut-the-curve/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 18816
+  },
+  {
+    "slug": "oversized-cursor",
+    "category": "Product",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/oversized-cursor/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 6567
+  },
+  {
+    "slug": "seam-craft",
+    "category": "Motion",
+    "repo": "heygen-com/hyperframes",
+    "file": ".agents/skills/seam-craft/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 4839
+  },
+  {
+    "slug": "block-canopy-part-title",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/canopy-part-title/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 4271
+  },
+  {
+    "slug": "block-code-slice-hero",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/code-slice-hero/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5028
+  },
+  {
+    "slug": "block-cuboid-carousel",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/cuboid-carousel/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 7357
+  },
+  {
+    "slug": "block-frost-camera-orbit",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/frost-sequence-camera-orbit/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 38778
+  },
+  {
+    "slug": "block-glass-shard-title",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/glass-shard-title/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5610
+  },
+  {
+    "slug": "block-orbit-card",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/orbit-card/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 3813
+  },
+  {
+    "slug": "block-wireframe-portal",
+    "category": "Blocks",
+    "repo": "heygen-com/hyperframes",
+    "file": "registry/blocks/wireframe-portal-title/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 4495
+  },
+  {
+    "slug": "camera-3d-captions",
+    "category": "Captions",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/camera-3d-captions/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 9101
+  },
+  {
+    "slug": "vox-explainer",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/vox-explainer/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 14099
+  },
+  {
+    "slug": "day-in-my-life",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/day-in-my-life/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 6790
+  },
+  {
+    "slug": "duo",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/duo/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 8028
+  },
+  {
+    "slug": "p5-paint-animation",
+    "category": "Motion",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/p5-paint-animation/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 7019
+  },
+  {
+    "slug": "prod-by-claude",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/prod-by-claude/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 5316
+  },
+  {
+    "slug": "session-story",
+    "category": "Templates",
+    "repo": "heygen-com/hyperframes-community-skills",
+    "file": "skills/session-story/SKILL.md",
+    "license": "Apache-2.0",
+    "bytes": 7203
+  },
+  {
+    "slug": "motion-art-direction",
+    "category": "Motion",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/motion-art-direction/SKILL.md",
+    "license": "MIT",
+    "bytes": 7503
+  },
+  {
+    "slug": "animation-principles",
+    "category": "Motion",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/animation-principles/SKILL.md",
+    "license": "MIT",
+    "bytes": 8485
+  },
+  {
+    "slug": "color-motion",
+    "category": "Motion",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/color-motion/SKILL.md",
+    "license": "MIT",
+    "bytes": 11862
+  },
+  {
+    "slug": "logo-animation",
+    "category": "Product",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/logo-animation/SKILL.md",
+    "license": "MIT",
+    "bytes": 7965
+  },
+  {
+    "slug": "motion-background",
+    "category": "Motion",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/motion-background/SKILL.md",
+    "license": "MIT",
+    "bytes": 11906
+  },
+  {
+    "slug": "beat-sync-editing",
+    "category": "Editing",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/beat-sync-editing/SKILL.md",
+    "license": "MIT",
+    "bytes": 13728
+  },
+  {
+    "slug": "shot-composition",
+    "category": "Editing",
+    "repo": "iart-ai/motion-design-skills",
+    "file": "skills/shot-composition/SKILL.md",
+    "license": "MIT",
+    "bytes": 12866
+  },
+  {
+    "slug": "ffmpeg-skill",
+    "category": "Editing",
+    "repo": "kajisho5/ffmpeg-skill",
+    "file": "skills/ffmpeg-skill/SKILL.md",
+    "license": "MIT",
+    "bytes": 6719
+  },
+  {
+    "slug": "gl-transitions",
+    "category": "Transitions",
+    "repo": "gl-transitions/gl-transitions",
+    "file": "skills/gl-transitions/SKILL.md",
+    "license": "MIT",
+    "bytes": 5316
+  }
+]

@@ -234,10 +234,16 @@ async function proposedVideos(library, home, scope, folder) {
 
 // Each video has its own baseline, edit history and rollback. A bad cut in
 // one directory must not prevent validation of the rest of a batch.
-async function monitor(record, onPreview) {
+async function monitor(record, onPreview, verify) {
   const { dir, video } = record
   const index = join(dir, "index.html")
   const before = await readFile(index, "utf8")
+  const original = {
+    duration: video.duration,
+    width: video.width,
+    height: video.height,
+    revision: video.revision,
+  }
   const manual = await manualContext(record, before)
   const frozen = video.duration
     ? await freeze(dir, before).catch(() => null)
@@ -269,10 +275,129 @@ async function monitor(record, onPreview) {
   } catch {
     // The final read still runs on volumes without file notifications.
   }
+  let checked, verdict
+  // Only normalize static, unannotated direct children. Leave custom animation
+  // code, decorative backgrounds and nested groups under the author's control.
+  async function normalizeImages() {
+    const html = await readFile(index, "utf8")
+    if (html === before || !/<img\b/i.test(html) || /<script\b/i.test(html))
+      return
+    const info = await inspectComposition(record, html)
+    if (!info) return
+    const { parse } = await import("parse5")
+    const doc = parse(html, { sourceCodeLocationInfo: true })
+    const ids = new Set()
+    let stage,
+      track = 0
+    function walk(n) {
+      for (const a of n.attrs || []) {
+        if (a.name === "data-composition-id" && !stage) stage = n
+        if (a.name === "id") ids.add(a.value)
+        if (a.name === "data-track-index" && Number.isInteger(+a.value))
+          track = Math.max(track, +a.value + 1)
+      }
+      n.childNodes?.forEach(walk)
+    }
+    walk(doc)
+    const additions = []
+    for (const n of stage?.childNodes || []) {
+      if (
+        n.tagName !== "img" ||
+        n.attrs.some((a) =>
+          [
+            "data-start",
+            "data-duration",
+            "data-track-index",
+            "hidden",
+            "aria-hidden",
+            "class",
+          ].includes(a.name)
+        )
+      )
+        continue
+      let id = "photo-" + track
+      while (ids.has(id)) id += "-layer"
+      ids.add(id)
+      const identity = n.attrs.some((a) => a.name === "id")
+        ? ""
+        : ' id="' + id + '"'
+      additions.push([
+        n.sourceCodeLocation.startOffset + 4,
+        identity +
+          ' class="clip" data-start="0" data-duration="' +
+          info.duration +
+          '" data-track-index="' +
+          track++ +
+          '"',
+      ])
+    }
+    if (!additions.length) return
+    let normalized = html
+    for (const [offset, attrs] of additions.reverse())
+      normalized =
+        normalized.slice(0, offset) + attrs + normalized.slice(offset)
+    if ((await readFile(index, "utf8")) === html)
+      await atomic(index, normalized)
+  }
+  async function check() {
+    await normalizeImages().catch(() => {})
+    const html = await readFile(index, "utf8")
+    if (html === before) return []
+    if (checked === html) return verdict
+    checked = html
+    verdict = (async () => {
+      const info = await inspectComposition(record, html)
+      if (!info)
+        throw Error(
+          "Missing a complete stage with positive duration and dimensions."
+        )
+      await freeze(dir, html, false)
+      const { parse } = await import("parse5")
+      function visible(node) {
+        if (["style", "script", "template", "head"].includes(node.tagName))
+          return false
+        if (node.nodeName === "#text") return !!node.value.trim()
+        return (
+          ["img", "video", "audio", "canvas", "svg", "iframe"].includes(
+            node.tagName
+          ) ||
+          node.attrs?.some(
+            (a) =>
+              a.name === "style" && /background|border|gradient/.test(a.value)
+          ) ||
+          node.childNodes?.some(visible)
+        )
+      }
+      function stage(n) {
+        return n.attrs?.some((a) => a.name === "data-composition-id")
+          ? n
+          : n.childNodes?.map(stage).find(Boolean)
+      }
+      const root = stage(parse(html))
+      if (
+        !visible(root) &&
+        !root.childNodes?.some(
+          (n) => n.tagName === "div" || n.tagName === "span"
+        )
+      )
+        throw Error("The stage is empty. Add visible layers with clip timing.")
+      const warnings = verify
+        ? await verify({ dir, video: { ...video, ...info } })
+        : []
+      const layout = await require("./timeline.cjs")
+        .timeline(record)
+        .catch(() => null)
+      if (!layout?.clips.length)
+        warnings.push("No editable timeline clips. Add timed .clip elements.")
+      return warnings
+    })()
+    return verdict
+  }
   async function finish() {
     watcher?.close()
     clearTimeout(timer)
     await checking
+    await normalizeImages().catch(() => {})
     await refresh().catch(() => {})
     if (
       last === before &&
@@ -284,23 +409,44 @@ async function monitor(record, onPreview) {
       await atomic(index, refreshed)
       await refresh()
     }
+    async function restore() {
+      await atomic(index, frozen || before)
+      const restored = frozen
+        ? await inspectComposition(record, frozen)
+        : original
+      Object.assign(video, restored)
+      onPreview(restored)
+    }
     const latest = await readFile(index, "utf8").catch(async (error) => {
       if (error.code !== "ENOENT") throw error
-      await atomic(index, last)
+      await restore()
       throw Error(
         "The agent removed the cut. Doodle Desk restored the last playable version."
       )
     })
     if (latest !== last) {
       await atomic(join(dir, "incomplete-" + Date.now() + ".html"), latest)
-      await atomic(index, last)
+      await restore()
       throw Error(
         "The new cut was incomplete. Doodle Desk kept the last playable version and saved the unfinished HTML beside it."
       )
     }
+    if (last !== before) {
+      try {
+        await check()
+      } catch (error) {
+        await atomic(join(dir, "incomplete-" + Date.now() + ".html"), last)
+        await restore()
+        throw Error(
+          "Preview failed. " +
+            error.message +
+            " Restored the previous cut and saved the draft HTML."
+        )
+      }
+    }
     return last !== before
   }
-  return { manual, finish }
+  return { manual, check, finish }
 }
 
 module.exports = {

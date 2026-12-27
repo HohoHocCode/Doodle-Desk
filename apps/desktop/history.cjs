@@ -40,7 +40,7 @@ async function freeze(dir, html, copy = true) {
   const root = await fs.realpath(dir)
   const refs = new Map()
   const matches = html.matchAll(
-    /(?:\b(?:src|poster)\s*=\s*["']|url\(\s*["']?)([^"')\r\n?#]+?\.(?:mp4|m4v|mov|webm|mkv|mp3|aac|flac|ogg|m4a|wav|opus|png|jpe?g|webp|avif|gif|svg|woff2?|ttf|otf|vtt))(?=["')?#])/gi
+    /(?:\b(?:src|poster|href)\s*=\s*["']|url\(\s*["']?)([^"')\r\n?#]+?\.(?:mp4|m4v|mov|webm|mkv|mp3|aac|flac|ogg|m4a|wav|opus|png|jpe?g|webp|avif|gif|svg|woff2?|ttf|otf|vtt|css|m?js))(?=["')?#])/gi
   )
   const changes = []
   for (const m of matches) {

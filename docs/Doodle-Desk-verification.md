@@ -1,6 +1,6 @@
 # Doodle Desk for Windows x64
 
-Open Skills, choose a video and original media, then select a tool. Preview and save to create a separate library entry. Each tool starts from original media. It does not inherit existing timeline layers, custom scripts or previous effects. Use the timeline to refine a saved cut.
+Open Skills, choose a video and original media, then select a tool. Preview and save to create a separate library entry. Titles, Call to action and Brand consistency preserve the current playable cut when adding a layer. Other tools start from original media. Use the timeline to refine a saved cut.
 
 Director uses brief keywords, names and an optional genre to suggest tools. A plan combines a base cut with color, dialogue, framing and captions. Remember plan stores explicit project settings for empty Auto briefs. Forget plan clears them. This version has no automatic preference learning, simultaneous three-cut comparison or integrated model manager. Codex and Claude direct edits use a separate consent prompt and can modify project files.
 
@@ -53,9 +53,9 @@ The synthetic fixture uses six seconds of moving test patterns, tone, a silent i
 | 41 | Shorts | New cut | One vertical excerpt per run. |
 | 42 | Reframe | New cut | Tracks motion centers, no face recognition. |
 | 43 | Podcast | New cut | Pause tightening and speaker title, no diarization. |
-| 44 | Product ad | New cut | Uses supplied copy and ranked montage. |
+| 44 | Product ad | New cut | Uses supplied copy with a ranked video montage or an ordered photo storyboard with editable motion, local product cutouts, PyCaps caption presets, Rough.js accents, and local Kokoro voiceover. |
 | 45 | Brand consistency | New cut | Project label, font family and accent. |
-| 46 | Reference analysis | Report | Measures average color, shot length and frame change. |
+| 46 | Reference analysis | Report | Samples stills with timestamps and estimates average color, shot length, likely cuts and frame change. |
 | 47 | Subtitle translation | New cut | Manual translations tested. Automatic mode requires installed Python Argos language packages. |
 | 48 | Thumbnails | Still candidates | Ranks by detail and saves a still. |
 | 49 | Quality control | Report | Source decode and sampled warnings. Export also checks MP4 decode, duration, dimensions and expected audio. |

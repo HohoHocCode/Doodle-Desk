@@ -74,9 +74,18 @@ try {
   })
   await mkdir(dir)
   for (const file of await readdir(root))
-    if (file==="skills" || file.endsWith(".cjs") || file === "style-name.mjs" || file === "dist")
+    if (
+      ["skills", "agent-skills", "presets"].includes(file) ||
+      file.endsWith(".cjs") ||
+      file === "style-name.mjs" ||
+      file === "dist"
+    )
       await cp(join(root, file), join(dir, file), { recursive: true })
   await cp(resolve(root, "../../LICENSE"), join(dir, "LICENSE"))
+  await cp(
+    resolve(root, "../../docs/THIRD_PARTY_NOTICES.md"),
+    join(dir, "THIRD_PARTY_NOTICES.md")
+  )
   const dependencies = Object.fromEntries(
     [
       "@hyperframes/sdk",
@@ -84,6 +93,9 @@ try {
       "hyperframes",
       "parse5",
       "smol-toml",
+      "roughjs",
+      "lottie-web",
+      "kokoro-js",
     ].map((name) => [
       name,
       require("./node_modules/" + name + "/package.json").version,

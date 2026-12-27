@@ -226,7 +226,9 @@ function respond(text) {
       fs.writeFileSync(folder + "/styles.json", proposed)
     }
   }
-  const manual = text.includes("The user manually edited this video in Chop")
+  const manual = text.includes(
+    "The user manually edited this video in Doodle Desk"
+  )
   const brand = /(?:Check|Recheck) brand inputs$/.test(text)
   let brandReply
   if (brand) {
@@ -368,6 +370,26 @@ function respond(text) {
       "index.html",
       '<div data-composition-id="title" data-start="0" data-width="1280" data-height="720" data-duration="4"><h1 id="headline" class="clip" data-start="0" data-track-index="0" data-duration="4">Hello</h1></div>'
     )
+  }
+  if (text.endsWith("Add launch title with tools")) {
+    const {execute}=require("./creative-tools.cjs")
+    const fs=require("node:fs/promises")
+    const {join}=require("node:path")
+    const folder=text.match(/Temporary analysis directory: (\.chop-analysis-\w+)\//)[1]
+    const dir=process.cwd()
+    void (async()=>{
+      const {assets}=await execute(dir,folder,"inspect")
+      await fs.writeFile(join(folder,"plan.json"),JSON.stringify({id:30,current:true,media:assets[0].media,text:"Launch edition"}))
+      const {candidate}=await execute(dir,folder,"skill")
+      await fs.copyFile(candidate,"index.html")
+      await execute(dir,folder,"validate")
+      respond("done")
+    })().catch(error=>{console.error(error.message);process.exit(1)})
+    return
+  }
+  if (text.endsWith("Runtime failure")) {
+    require("node:fs").writeFileSync("index.html",'<div data-composition-id="broken" data-width="640" data-height="360" data-duration="9">Broken<script>throw Error("bad animation")</script></div>')
+    return respond("done")
   }
   if (text.endsWith("Partial cut")) {
     require("node:fs").writeFileSync(

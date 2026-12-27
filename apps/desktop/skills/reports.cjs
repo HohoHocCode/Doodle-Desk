@@ -28,6 +28,53 @@ async function report(a, id, record, signal) {
         if (r.end - r.start > 0.55)
           add(r, "Quiet stretch. Consider tightening this pause.")
   }
+  if (id === 46 && a.width && a.path) {
+    const still = a.asset?.mime?.startsWith("image/")
+    const offsets = still ? [0] : [0.04, 0.25, 0.5, 0.75, 0.94]
+    for (const fraction of offsets) {
+      const at = time(a.start + fraction * a.duration)
+      const data = await run(
+        [
+          "-ss",
+          String(at),
+          "-protocol_whitelist",
+          "file,pipe",
+          "-i",
+          a.path,
+          "-frames:v",
+          "1",
+          "-vf",
+          "scale=480:480:force_original_aspect_ratio=decrease",
+          "-f",
+          "image2pipe",
+          "-vcodec",
+          "mjpeg",
+          "pipe:1",
+        ],
+        signal
+      )
+      if (data.length)
+        images.push({
+          at,
+          src: "data:image/jpeg;base64," + data.toString("base64"),
+        })
+    }
+    if (still)
+      return {
+        images,
+        notes: [
+          "Still reference · " + a.width + " × " + a.height,
+          "Average color #" +
+            a.rgb
+              .map((v) => Math.round(v).toString(16).padStart(2, "0"))
+              .join(""),
+        ],
+      }
+    if (a.scenes.length)
+      notes.push(
+        "Likely cuts (seconds) · " + a.scenes.slice(0, 32).map(time).join(", ")
+      )
+  }
   if (id === 46) {
     notes.push(
       "Average color #" +

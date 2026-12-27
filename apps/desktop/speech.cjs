@@ -70,7 +70,7 @@ async function transcript(record, media, signal, progress) {
       last = percent
     })
     const [code] = await once(child, "close")
-    if (code !== 0) throw Error("Transcription stopped.")
+    if (code !== 0) throw Error(process.platform==="win32" && !require("./platform.cjs").findTool("whisper-cli") ? "Install whisper-cli.exe on PATH and restart, or import a timed SRT or WebVTT file." : "Transcription stopped. Check the audio and speech model.")
     const words = JSON.parse(
       await fs.readFile(join(dir, "transcript.json"), "utf8")
     )

@@ -11,7 +11,8 @@ export async function librarySmoke({
   search,
   command,
 }) {
-  const key = (shortcut) => p.keyboard.press(shortcut)
+  const key = (shortcut) =>
+    p.keyboard.press(shortcut.replace("Meta+", "ControlOrMeta+"))
   const click = (name) => p.getByRole("button", { name, exact: true }).click()
   const entry = p.locator(".entry")
   const results = p.locator(".library .page-results")
@@ -98,7 +99,7 @@ export async function librarySmoke({
   await expect.poll(marked).toBe(true)
   await shot("quote-source")
   await expect.poll(marked).toBe(false)
-  await entry.press("Meta+ArrowDown")
+  await entry.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End")
   await p.keyboard.type("Repeat the quote")
   await key("Enter")
   await expect(p.locator(".messages .reply").last()).toContainText(

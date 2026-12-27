@@ -1,4 +1,19 @@
-# Using Chop
+# Using Doodle Desk
+
+## Turn photos into a video
+
+Open **Skills**, choose **Import**, and select the product photos together. Choose **Plan an edit** or **Product ad**. Set a target length and format, then set the order and relative length of each shot. A long shot gets twice the time of a regular one. Click **Cut out** on any photo to remove its background locally in the app (WebGPU/WASM, no Python or API key) and animate it with studio depth and drop shadow. Optionally choose a **Caption style** preset, enable the **Doodle accent (Rough.js)** underline, or add an offline **Local voiceover** (Kokoro TTS). Enter a headline and call to action on separate lines. With one line, the text appears at the end. Preview, discard to revise, or save a new cut. The photo draft stays in this app profile for that source video. Edit the individual image keyframes or text in the timeline.
+
+## Starter templates & Agent skills
+
+Open **Skills → Templates** to start from ready-to-edit HyperFrames compositions (Product Cutout Hero, Kinetic Captions Reel, Doodle Callout Explainer, Vox Editorial Explainer, and GL Shader Transition Reel) with offline runtimes bundled in `lib/`.
+
+Open **Skills → Agent skills** to browse 39 built-in `SKILL.md` playbooks (HyperFrames, reference breakdown, motion art direction, 3D captions, FFmpeg recipes, GL transitions, product cutouts, Rough.js doodles, Lottie motion, and local voiceovers) or click **Import skill folder** to add your own `SKILL.md` playbooks permanently to your library.
+
+To use a reference, attach it as a reference in chat and add the product photos as source media. Ask the connected agent to inspect the reference, describe its timing, create an editable cut and check preview frames. For example, “Make a 15-second vertical ad. Follow the reference pacing, use only my three photos and end with Shop now.” A speaking presenter requires suitable footage. The app edits local media without a video generation service.
+
+The agent has local Node tools (`creative-tools.cjs`) to inspect the current timeline, read any installed `SKILL.md` playbook (`skills` / `read-skill`), install offline runtimes (`rough`, `lottie`, `captions`, `gl-transitions`), scaffold starter templates, generate offline Kokoro voiceovers, sample references, use the 50-skill catalog and validate the resulting clips. They require Node on PATH. A failed check on a single cut can trigger one repair turn in the same connected session. This uses the provider plan. Inspect the final preview before export. Automated checks cannot judge creative quality.
+
 
 ## Connect an agent
 

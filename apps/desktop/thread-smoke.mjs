@@ -68,7 +68,7 @@ export async function threadSmoke({
   const tab = p.locator(".thread-tab[aria-current]")
   const tabs = p.locator(".thread-tab")
   const type = (text) => p.keyboard.type(text)
-  const key = (k) => p.keyboard.press(k)
+  const key = (k) => p.keyboard.press(k.replace("Meta+", "ControlOrMeta+"))
   const click = (name) => p.getByRole("button", { name, exact: true }).click()
   const follow = async (text) => {
     await entry.click()
@@ -168,7 +168,7 @@ export async function threadSmoke({
   await expect(entry.locator(".scope-token")).toHaveCount(1)
   await expect(tab).toHaveText("Timing pass")
   await entry.click()
-  await key("Meta+ArrowRight")
+  await key(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
   await type("Verify context")
   await key("Enter")
   await expect(replies).toHaveCount(2)

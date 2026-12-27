@@ -35,6 +35,7 @@ window.addEventListener(
 )
 contextBridge.exposeInMainWorld("chop", {
   windows: process.platform === "win32",
+  testing: process.argv.includes("--chop-test"),
   glass:
     process.platform === "darwin"
       ? (rect) => ipcRenderer.invoke("chop:glass", rect)
@@ -78,6 +79,19 @@ contextBridge.exposeInMainWorld("chop", {
   },
   stopSpeech: (id) => ipcRenderer.invoke("chop:stopSpeech", id),
   skills:()=>ipcRenderer.invoke("chop:skills"),
+  agentSkills: () => ipcRenderer.invoke("chop:agentSkills"),
+  readAgentSkill: (slug) => ipcRenderer.invoke("chop:readAgentSkill", slug),
+  importAgentSkill: (folder) =>
+    ipcRenderer.invoke("chop:importAgentSkill", folder),
+  removeAgentSkill: (slug) => ipcRenderer.invoke("chop:removeAgentSkill", slug),
+  presets: () => ipcRenderer.invoke("chop:presets"),
+  starterTemplates: () => ipcRenderer.invoke("chop:starterTemplates"),
+  createTemplate: (slug, project) =>
+    ipcRenderer.invoke("chop:createTemplate", slug, project),
+  voiceover: (id, text, voice) =>
+    ipcRenderer.invoke("chop:voiceover", id, text, voice),
+  saveCutout: (id, name, png) =>
+    ipcRenderer.invoke("chop:saveCutout", id, name, png),
   skillPreview:input=>ipcRenderer.invoke("chop:skillPreview",input),
   skillCancel:token=>ipcRenderer.invoke("chop:skillCancel",token),
   skillApply:key=>ipcRenderer.invoke("chop:skillApply",key),

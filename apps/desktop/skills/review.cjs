@@ -64,8 +64,43 @@ function review(get, jobs) {
       const primary = sources.find((v) => v.media === o.media)
       if (!primary || (primary.reference && o.id !== 46))
         throw Error("Choose a local source clip.")
-      const a = await analyze(record, primary, o, signal)
-      if (o.srt)
+      const photos =
+        o.id === 44 && primary.mime?.startsWith("image/")
+          ? [
+              primary,
+              ...new Map(
+                sources
+                  .filter(
+                    (v) =>
+                      !v.reference &&
+                      v.media !== primary.media &&
+                      v.mime?.startsWith("image/")
+                  )
+                  .map((v) => [v.media, v])
+              ).values(),
+            ]
+          : null
+      if (photos && o.order !== undefined) {
+        if (!Array.isArray(o.order) || !o.order.length || o.order.length > 200)
+          throw Error("Choose between 1 and 200 photos.")
+        const byName = new Map(photos.map((p) => [p.media, p]))
+        const ordered = o.order.map((name) => byName.get(name))
+        if (ordered.some((p) => !p))
+          throw Error("Choose only imported product photos.")
+        photos.splice(0, photos.length, ...ordered)
+      }
+      const preserve = o.current === true && [20, 30, 45].includes(o.id)
+      if (
+        !preserve &&
+        primary.mime?.startsWith("image/") &&
+        !photos &&
+        o.id !== 46
+      )
+        throw Error(
+          "Select a video as the primary source or use Product ad for photos."
+        )
+      const a = preserve ? null : await analyze(record, primary, o, signal)
+      if (o.srt && !photos && !preserve)
         a.words = readSubtitles(o.srt).filter(
           (w) => w.start >= a.start && w.end <= a.end
         )
@@ -86,10 +121,40 @@ function review(get, jobs) {
         await fs.mkdir(dir)
         await fs.mkdir(join(dir, "assets"))
       }
-      const result = await build({ record, a, b, o, dir, signal })
+      const voiceoverAsset =
+        photos && o.voiceover
+          ? sources.find(
+              (v) =>
+                v.media === o.voiceover &&
+                !v.reference &&
+                v.mime?.startsWith("audio/")
+            )
+          : null
+      const result = preserve
+        ? await require("./overlay.cjs").overlay(record, dir, o)
+        : photos
+          ? await require("./storyboard.cjs").compose(
+              photos,
+              o,
+              dir,
+              voiceoverAsset
+            )
+          : await build({ record, a, b, o, dir, signal })
       signal.throwIfAborted()
       if (!dir) return result
-      const assets = [primary, ...(b ? [other] : [])]
+      const assets = preserve
+        ? [
+            ...new Map(
+              sources
+                .filter((v) =>
+                  require("../projects.cjs").mediaName.test(v.media)
+                )
+                .map((v) => [v.media, v])
+            ).values(),
+          ]
+        : photos
+          ? [...photos, ...(voiceoverAsset ? [voiceoverAsset] : [])]
+          : [primary, ...(b ? [other] : [])]
       for (const asset of assets) {
         await clone(
           join(record.dir, "assets", asset.media),
@@ -108,7 +173,7 @@ function review(get, jobs) {
           )
         }
       }
-      if (o.srt) {
+      if (o.srt && !photos && !preserve) {
         await fs.mkdir(join(dir, "Transcripts"), { recursive: true })
         await atomic(
           join(dir, "Transcripts", primary.media + ".json"),

@@ -62,7 +62,10 @@ async function build({ a, b, dir, o, record, signal }) {
   )
     throw Error("Choose video footage.")
   const notes = []
-  const vertical = [41, 42].includes(id) || o.director?.includes("vertical")
+  const vertical =
+    (id === 44 && !!o.format) ||
+    [41, 42].includes(id) ||
+    o.director?.includes("vertical")
   const [w, h] = vertical
     ? o.format === "1:1"
       ? [1080, 1080]

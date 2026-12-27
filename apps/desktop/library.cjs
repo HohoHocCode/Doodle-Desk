@@ -203,7 +203,7 @@ function register(testing, shareExports) {
       testing ||
       !(await shell.openPath(
         process.platform === "win32"
-          ? join(process.env.SystemRoot, "System32", "cmd.exe")
+          ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
           : "/System/Applications/Utilities/Terminal.app"
       ))
   )
@@ -227,6 +227,123 @@ function register(testing, shareExports) {
   const speech = new Map()
   const desk = require("./skills/review.cjs").review(()=>library,jobs)
   handle("skills",()=>require("./skills/registry.cjs").catalog)
+  handle("agentSkills", () =>
+    require("./agent-skills.cjs").listAgentSkills(library?.root)
+  )
+  handle("readAgentSkill", (slug) =>
+    require("./agent-skills.cjs").readAgentSkill(library?.root, slug)
+  )
+  handle("importAgentSkill", async (folder) => {
+    let chosen = typeof folder === "string" && testing ? folder : ""
+    if (!chosen) {
+      const picked = await dialog.showOpenDialog({
+        title: "Import agent skill folder (containing SKILL.md)",
+        properties: ["openDirectory"],
+      })
+      if (picked.canceled || !picked.filePaths[0]) return null
+      chosen = picked.filePaths[0]
+    }
+    return require("./agent-skills.cjs").importAgentSkill(library?.root, chosen)
+  })
+  handle("removeAgentSkill", (slug) =>
+    require("./agent-skills.cjs").removeAgentSkill(library?.root, slug)
+  )
+  handle("presets", async () => ({
+    ...(await require("./agent-skills.cjs").listPresets()),
+    testing,
+  }))
+  handle("starterTemplates", () =>
+    require("./starter-templates.cjs").listTemplates()
+  )
+  handle("createTemplate", (slug, project = "") =>
+    require("./starter-templates.cjs").createFromTemplate(
+      library,
+      slug,
+      typeof project === "string" ? project : ""
+    )
+  )
+  handle("voiceover", async (id, text, voice) => {
+    const record = library.records.get(id)
+    if (!record) throw Error("Choose a video first.")
+    const out = await require("./voiceover.cjs").generateVoiceover({
+      dir: record.dir,
+      text,
+      voice,
+      testing,
+    })
+    const asset = {
+      id: randomUUID(),
+      name: out.name,
+      mime: out.mime,
+      media: out.media,
+      duration: out.duration,
+      hasAudio: true,
+      note: "Local Kokoro voiceover",
+      reference: false,
+    }
+    const existing = record.video.messages.flatMap((m) => m.assets)
+    if (!existing.some((a) => a.media === out.media)) {
+      record.video.messages.push({
+        role: "assistant",
+        text: "Generated local voiceover",
+        assets: [asset],
+      })
+      await atomic(
+        join(record.dir, "conversation.jsonl"),
+        record.video.messages.map((m) => JSON.stringify(m)).join("\n") + "\n"
+      )
+    }
+    return { video: record.video, asset }
+  }, true)
+  handle("saveCutout", async (id, name, png) => {
+    const record = library.records.get(id)
+    if (!record) throw Error("Choose a video first.")
+    if (
+      typeof png !== "string" ||
+      png.length > 30 * 1024 * 1024 ||
+      !png.startsWith("data:image/png;base64,iVBOR")
+    )
+      throw Error("Invalid cutout image.")
+    const bytes = Buffer.from(png.split(",")[1], "base64")
+    const { createHash } = require("node:crypto")
+    const media = createHash("sha256").update(bytes).digest("hex") + ".png"
+    const assetsDir = join(record.dir, "assets")
+    await fs.mkdir(assetsDir, { recursive: true })
+    const dest = join(assetsDir, media)
+    await fs.writeFile(dest, bytes, { flag: "wx" }).catch((e) => {
+      if (e.code !== "EEXIST") throw e
+    })
+    const info = await require("./projects.cjs")
+      .probe(dest)
+      .catch(() => ({ width: 0, height: 0 }))
+    const base = String(name || "product")
+      .replace(/\.[^.]+$/, "")
+      .replace(/-cutout$/i, "")
+    const asset = {
+      id: randomUUID(),
+      name: base + "-cutout.png",
+      mime: "image/png",
+      media,
+      width: info.width || 0,
+      height: info.height || 0,
+      cutout: true,
+      note: "Local product cutout",
+      reference: false,
+    }
+    const existing = record.video.messages.flatMap((m) => m.assets)
+    if (!existing.some((a) => a.media === media)) {
+      record.video.messages.push({
+        role: "assistant",
+        text: "Created product cutout",
+        assets: [asset],
+      })
+      await atomic(
+        join(record.dir, "conversation.jsonl"),
+        record.video.messages.map((m) => JSON.stringify(m)).join("\n") + "\n"
+      )
+    }
+    return { video: record.video, asset }
+  }, true)
   handle("skillPreview",input=>desk.preview(input),true)
   handle("skillCancel",token=>desk.active.get(token)?.abort())
   handle("skillApply",key=>desk.apply(key))
@@ -471,6 +588,10 @@ function register(testing, shareExports) {
         has("yt-dlp") ||
         (has(process.platform === "win32" ? "python" : "python3") &&
           exists(join(__dirname, "node_modules/chop-downloader/yt_dlp"))),
+      "Background Removal": true,
+      "Kokoro TTS": true,
+      "auto-editor": has("auto-editor"),
+      rembg: has("rembg"),
     }
   })
   handle("open", async () => {
@@ -832,9 +953,10 @@ function register(testing, shareExports) {
       if ((await fs.realpath(path)) !== join(await fs.realpath(base), name))
         throw Error("Invalid path")
       if (mediaType(path)) return await streamMedia(path, request)
-      const result = await net.fetch(pathToFileURL(path).href, {
-        headers: request.headers,
-      })
+      // Chromium file responses can hold a Windows handle across a rollback.
+      const result = name==="index.html"
+        ? new Response(await fs.readFile(path),{headers:{"Content-Type":"text/html; charset=utf-8"}})
+        : await net.fetch(pathToFileURL(path).href, {headers:request.headers})
       const headers = new Headers(result.headers)
       headers.set("Cache-Control", "no-store")
       headers.set("Access-Control-Allow-Origin", "*")
@@ -850,6 +972,9 @@ function register(testing, shareExports) {
               tag +
               `<script>
     ${playbackKey}
+    window.__deskErrors=[]
+    window.addEventListener("error",e=>{if(e.message)window.__deskErrors.push(e.message)})
+    window.addEventListener("unhandledrejection",e=>window.__deskErrors.push(String(e.reason)))
     window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='inspect')capture(document.getElementById(e.data.name))})
     window.addEventListener('message',e=>{
       if(e.source!==parent || !['measure','transform'].includes(e.data?.type))return

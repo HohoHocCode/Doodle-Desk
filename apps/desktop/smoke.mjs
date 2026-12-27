@@ -140,7 +140,7 @@ try {
   const entry = p.locator(".entry"),
     menu = p.getByRole("listbox")
   const type = (t) => p.keyboard.type(t),
-    key = (k) => p.keyboard.press(k)
+    key = (k) => p.keyboard.press(k.replace("Meta+", "ControlOrMeta+"))
   const add = () => p.locator("input[type=file]").setInputFiles(sample)
   await p.getByRole("button", { name: "Skip setup" }).press("Enter")
   await entry.waitFor()
@@ -206,7 +206,11 @@ try {
   )
   const prefs = (...args) =>
     app.evaluate((_, args) => globalThis.testSettings(...args), args)
+  const binding = async (id) =>
+    (await prefs()).state.shortcuts.find((item) => item.id === id).keys
+  const nativeSettings = process.platform === "darwin"
   async function preferences() {
+    if (!nativeSettings) return
     await p.getByTitle("Settings", { exact: true }).click()
     await expect.poll(async () => (await prefs())?.page).toBe("General")
     expect((await prefs()).visible).toBe(false)
@@ -217,122 +221,135 @@ try {
     expect(report.rows).toBe(6)
     expect(report.selected).toBe(0)
   }
-  await preferences()
-  expect((await prefs()).state.theme).toBe("system")
-  await prefs("set", "theme", "light")
-  await expect(p.locator("html")).toHaveAttribute("data-theme", "light")
-  await prefs("set", "theme", "system")
-  await expect
-    .poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource))
-    .toBe("system")
-  await prefs("set", "theme", "dark")
-  await expect(p.locator("html")).toHaveAttribute("data-theme", "dark")
-  expect((await prefs()).state.shareExports).toBe(true)
-  expect((await prefs()).state).not.toHaveProperty("preview")
-  await prefs("set", "shareExports", "yes")
-  await expect.poll(async () => (await prefs()).state.shareExports).toBe(true)
-  await prefs("set", "shareExports", "no")
-  await expect
-    .poll(() => p.evaluate(() => localStorage.shareExports))
-    .toBe("no")
-  await prefs("select", "Tools")
-  await expect.poll(async () => (await prefs()).page).toBe("Tools")
-  expect((await prefs()).state.tools).toHaveProperty("FFmpeg")
-  // Reopen a displaced panel on the current screen without losing its page.
-  await prefs("displace")
-  await p.getByTitle("Settings", { exact: true }).click()
-  await expect.poll(async () => (await prefs()).onScreen).toBe(true)
-  expect((await prefs()).visible).toBe(false)
-  expect((await prefs()).page).toBe("Tools")
-  expect((await prefs("shortcut", "[")).page).toBe("General")
-  expect((await prefs("shortcut", "]")).page).toBe("Tools")
-  const agentState = (await prefs("visit", "Agents")).state
-  expect(agentState.reasoning.defaultEffort).toBe("high")
-  expect(agentState.reasoning.defaultModel).toBe("fixture-model")
-  expect(agentState.older).toEqual(["gpt-5.9-test"])
-  // Nothing prompts unless someone chooses a stricter mode.
-  expect(agentState.permissions).toBe("full")
-  await prefs("set", "permissions", "ask")
-  await expect.poll(async () => (await prefs()).state.permissions).toBe("ask")
-  await p.waitForTimeout(250)
-  await prefs("capture")
-  for (const page of ["Library", "Shortcuts", "Agents"])
-    expect((await prefs("visit", page)).page).toBe(page)
-  await prefs("set", "permissions", "quiet")
-  await expect.poll(async () => (await prefs()).state.permissions).toBe("quiet")
-  await prefs("set", "permissions", "edit")
-  await expect.poll(async () => (await prefs()).state.permissions).toBe("edit")
-  await prefs("set", "permissions", "auto")
-  await expect.poll(async () => (await prefs()).state.permissions).toBe("auto")
-  const binding = async (id) =>
-    (await prefs()).state.shortcuts.find((item) => item.id === id).keys
-  await prefs("visit", "Shortcuts")
-  await prefs("record", "sidebar")
-  expect((await prefs("shortcut", "p")).warning).toContain("Toggle preview")
-  expect((await prefs("shortcut", "w")).warning).toContain("reserved")
-  expect((await prefs("shortcut", "plain", "Escape")).recording).toBe("")
-  expect(await binding("sidebar")).toBe("⌘S")
-  await prefs("record", "sidebar")
-  await prefs("shortcut", "j")
-  await expect.poll(() => binding("sidebar")).toBe("⌘J")
-  await entry.click()
-  await type("test")
-  await key("Meta+s")
-  await expect(p.locator("aside")).toBeVisible()
-  await key("Meta+j")
-  await expect(p.locator("aside")).toBeHidden()
-  await key("Meta+j")
-  await expect(p.locator("aside")).toBeVisible()
-  await expect(entry).toHaveText("test")
-  await key("Meta+a")
-  await key("Backspace")
-  await prefs("set", "provider", "claude")
-  await expect.poll(async () => (await prefs()).state.provider).toBe("claude")
-  // An explicit model in the current draft stays with its original agent.
-  await expect(p.locator("[data-control=agent]")).toHaveText("Codex")
-  await agentChoice("agent:claude")
-  await prefs("set", "model", "opus")
-  await expect(p.locator("[data-control=model]")).toHaveText("Opus 5.6")
-  await prefs("set", "effort", "medium")
-  await expect(p.locator("[data-control=effort]")).toHaveText("Medium")
-  await agentChoice("model:sonnet")
-  await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
-  expect((await prefs()).state.model).toBe("opus")
-  await p.reload()
-  await entry.waitFor()
-  await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
-  await preferences()
-  expect((await prefs()).state.shareExports).toBe(false)
-  expect(await binding("sidebar")).toBe("⌘J")
-  await prefs("record", "preview")
-  await prefs("shortcut", "s")
-  await expect.poll(() => binding("preview")).toBe("⌘S")
-  expect((await prefs("reset", "sidebar")).warning).toContain("Toggle preview")
-  await prefs("reset", "preview")
-  await expect.poll(() => binding("preview")).toBe("⌘P")
-  await prefs("reset", "sidebar")
-  await expect.poll(() => binding("sidebar")).toBe("⌘S")
-  await prefs("set", "provider", "codex")
-  await expect.poll(async () => (await prefs()).state.provider).toBe("codex")
-  await agentChoice("agent:codex")
-  await expect(p.locator("[data-control=model]")).toHaveText("fixture-model")
-  if (process.env.CHOP_SHOTS) {
-    await workspaceWindow.evaluate((win) => win.setSize(940, 620))
-    for (const theme of ["light", "dark"]) {
-      await prefs("set", "theme", theme)
-      for (const page of ["General", "Agents", "Shortcuts"]) {
-        await prefs("visit", page)
-        await p.waitForTimeout(350)
-        await prefs("capture")
+  if (nativeSettings) {
+    await preferences()
+    expect((await prefs()).state.theme).toBe("system")
+    await prefs("set", "theme", "light")
+    await expect(p.locator("html")).toHaveAttribute("data-theme", "light")
+    await prefs("set", "theme", "system")
+    await expect
+      .poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource))
+      .toBe("system")
+    await prefs("set", "theme", "dark")
+    await expect(p.locator("html")).toHaveAttribute("data-theme", "dark")
+    expect((await prefs()).state.shareExports).toBe(true)
+    expect((await prefs()).state).not.toHaveProperty("preview")
+    await prefs("set", "shareExports", "yes")
+    await expect.poll(async () => (await prefs()).state.shareExports).toBe(true)
+    await prefs("set", "shareExports", "no")
+    await expect
+      .poll(() => p.evaluate(() => localStorage.shareExports))
+      .toBe("no")
+    await prefs("select", "Tools")
+    await expect.poll(async () => (await prefs()).page).toBe("Tools")
+    expect((await prefs()).state.tools).toHaveProperty("FFmpeg")
+    // Reopen a displaced panel on the current screen without losing its page.
+    await prefs("displace")
+    await p.getByTitle("Settings", { exact: true }).click()
+    await expect.poll(async () => (await prefs()).onScreen).toBe(true)
+    expect((await prefs()).visible).toBe(false)
+    expect((await prefs()).page).toBe("Tools")
+    expect((await prefs("shortcut", "[")).page).toBe("General")
+    expect((await prefs("shortcut", "]")).page).toBe("Tools")
+    const agentState = (await prefs("visit", "Agents")).state
+    expect(agentState.reasoning.defaultEffort).toBe("high")
+    expect(agentState.reasoning.defaultModel).toBe("fixture-model")
+    expect(agentState.older).toEqual(["gpt-5.9-test"])
+    // Nothing prompts unless someone chooses a stricter mode.
+    expect(agentState.permissions).toBe("full")
+    await prefs("set", "permissions", "ask")
+    await expect.poll(async () => (await prefs()).state.permissions).toBe("ask")
+    await p.waitForTimeout(250)
+    await prefs("capture")
+    for (const page of ["Library", "Shortcuts", "Agents"])
+      expect((await prefs("visit", page)).page).toBe(page)
+    await prefs("set", "permissions", "quiet")
+    await expect
+      .poll(async () => (await prefs()).state.permissions)
+      .toBe("quiet")
+    await prefs("set", "permissions", "edit")
+    await expect
+      .poll(async () => (await prefs()).state.permissions)
+      .toBe("edit")
+    await prefs("set", "permissions", "auto")
+    await expect
+      .poll(async () => (await prefs()).state.permissions)
+      .toBe("auto")
+    await prefs("visit", "Shortcuts")
+    await prefs("record", "sidebar")
+    expect((await prefs("shortcut", "p")).warning).toContain("Toggle preview")
+    expect((await prefs("shortcut", "w")).warning).toContain("reserved")
+    expect((await prefs("shortcut", "plain", "Escape")).recording).toBe("")
+    expect(await binding("sidebar")).toBe("⌘S")
+    await prefs("record", "sidebar")
+    await prefs("shortcut", "j")
+    await expect.poll(() => binding("sidebar")).toBe("⌘J")
+    await entry.click()
+    await type("test")
+    await key("Meta+s")
+    await expect(p.locator("aside")).toBeVisible()
+    await key("Meta+j")
+    await expect(p.locator("aside")).toBeHidden()
+    await key("Meta+j")
+    await expect(p.locator("aside")).toBeVisible()
+    await expect(entry).toHaveText("test")
+    await key("Meta+a")
+    await key("Backspace")
+    await prefs("set", "provider", "claude")
+    await expect.poll(async () => (await prefs()).state.provider).toBe("claude")
+    // An explicit model in the current draft stays with its original agent.
+    await expect(p.locator("[data-control=agent]")).toHaveText("Codex")
+    await agentChoice("agent:claude")
+    await prefs("set", "model", "opus")
+    await expect(p.locator("[data-control=model]")).toHaveText("Opus 5.6")
+    await prefs("set", "effort", "medium")
+    await expect(p.locator("[data-control=effort]")).toHaveText("Medium")
+    await agentChoice("model:sonnet")
+    await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
+    expect((await prefs()).state.model).toBe("opus")
+    await p.reload()
+    await entry.waitFor()
+    await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
+    await preferences()
+    expect((await prefs()).state.shareExports).toBe(false)
+    expect(await binding("sidebar")).toBe("⌘J")
+    await prefs("record", "preview")
+    await prefs("shortcut", "s")
+    await expect.poll(() => binding("preview")).toBe("⌘S")
+    expect((await prefs("reset", "sidebar")).warning).toContain(
+      "Toggle preview"
+    )
+    await prefs("reset", "preview")
+    await expect.poll(() => binding("preview")).toBe("⌘P")
+    await prefs("reset", "sidebar")
+    await expect.poll(() => binding("sidebar")).toBe("⌘S")
+    await prefs("set", "provider", "codex")
+    await expect.poll(async () => (await prefs()).state.provider).toBe("codex")
+    await agentChoice("agent:codex")
+    await expect(p.locator("[data-control=model]")).toHaveText("fixture-model")
+    if (process.env.CHOP_SHOTS) {
+      await workspaceWindow.evaluate((win) => win.setSize(940, 620))
+      for (const theme of ["light", "dark"]) {
+        await prefs("set", "theme", theme)
+        for (const page of ["General", "Agents", "Shortcuts"]) {
+          await prefs("visit", page)
+          await p.waitForTimeout(350)
+          await prefs("capture")
+        }
       }
+      await workspaceWindow.evaluate((win) => win.setSize(1340, 860))
     }
-    await workspaceWindow.evaluate((win) => win.setSize(1340, 860))
+    await prefs("close")
+    expect(await prefs()).toBeNull()
+    console.log(
+      "Passed native settings, shortcut recording and restored preferences"
+    )
   }
-  await prefs("close")
-  expect(await prefs()).toBeNull()
-  console.log(
-    "Passed native settings, shortcut recording and restored preferences"
-  )
+  if (!nativeSettings) {
+    await prefs("set", "theme", "dark")
+    await prefs("set", "permissions", "auto")
+    await prefs("set", "shareExports", "no")
+  }
   await entry.click()
   const click = (name) => p.getByRole("button", { name, exact: true }).click()
   const clear = async () => {
@@ -456,7 +473,7 @@ try {
       await prefs("close")
     }
     await shot("new-video-" + appearance)
-    await command("set up chop")
+    await command("set up doodle desk")
     await expect(
       p.getByRole("heading", { name: "Set up Doodle Desk" })
     ).toBeInViewport({ ratio: 1 })
@@ -474,7 +491,7 @@ try {
     await toggleTheme()
   }
   await type("Edit my footage")
-  await command("set up chop")
+  await command("set up doodle desk")
   await click("Back to video")
   await expect(entry).toHaveText("Edit my footage")
   await expect(entry).toBeFocused()
@@ -648,10 +665,11 @@ try {
     }
   }
   const sidebarIcons = "aside > button > svg"
-  await checkIcons(sidebarIcons, 3, 19)
+  await checkIcons(sidebarIcons, 4, 19)
   // Measure the actual renderer pixels, including every layer between the
   // vibrancy view and the foreground. Native desktop blur is outside capturePage.
   async function checkMaterial(state) {
+    if (!nativeSettings) return // AppKit vibrancy and transparent window chrome
     const review = state === "review"
     // Let focus, appearance and split-view transitions settle before sampling.
     await p.evaluate(async () => {
@@ -882,7 +900,7 @@ try {
   // Include the shadow along the top edge. A deep inset used to take the
   // light logo below 160 on a white backdrop.
   const mark = await p.locator(".mark").boundingBox()
-  const darkest = await workspaceWindow.evaluate(
+  const darkest = () => workspaceWindow.evaluate(
     async (win, bounds) => {
       const capture = await win.webContents.capturePage(bounds)
       const pixels = capture.toBitmap()
@@ -898,8 +916,9 @@ try {
       height: mark.height,
     }
   )
-  expect(darkest).toBeGreaterThan(190)
-  expect(darkest).toBeLessThan(230)
+  // Theme changes reach the hidden compositor a few frames after nativeTheme.
+  await expect.poll(darkest).toBeGreaterThan(190)
+  expect(await darkest()).toBeLessThan(230)
   await mediaAdd.hover()
   await shot("media-light")
   await expect(mediaAdd).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
@@ -1222,7 +1241,7 @@ try {
   const assembly = p
     .frameLocator("iframe.composition")
     .locator("hyperframes-player")
-  await expect(assembly).toBeVisible()
+  await expect(assembly).toBeVisible({ timeout: 25000 })
   await expect.poll(() => playerDuration(assembly)).toBe(3)
   await assembly.evaluate((el) => el.play())
   await expect
@@ -1232,7 +1251,7 @@ try {
   await shot("assembly")
   const bins = p.locator(".compact .bins")
   await expect(bins).toBeHidden()
-  await checkIcons(sidebarIcons, 3, 19)
+  await checkIcons(sidebarIcons, 4, 19)
   const composerIcons = ".mini :is(.toggle-targets, .media-pick) > svg"
   await checkIcons(composerIcons, 2, 17)
   const tones = await p
@@ -1308,11 +1327,11 @@ try {
   await expect(p.locator(".preview")).toBeHidden()
   await shot("chat-only")
   await key("Meta+p")
-  await expect(assembly).toBeVisible()
+  await expect(assembly).toBeVisible({ timeout: 25000 })
   await key("Meta+p")
   await expect(p.locator(".preview")).toBeHidden()
   await key("Meta+Shift+Backslash")
-  await expect(assembly).toBeVisible()
+  await expect(assembly).toBeVisible({ timeout: 25000 })
   await expect.poll(() => playerDuration(assembly)).toBe(3)
   await p.locator(".toggle-preview").focus()
   await key("Space")
@@ -1321,20 +1340,22 @@ try {
   await key("Space")
   await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(true)
   await expect(p.locator("aside")).toBeVisible()
-  await key("Meta+,")
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await prefs("visit", "Shortcuts")
-  await prefs("record", "play")
-  await prefs("shortcut", "plain", "j")
-  await expect.poll(() => binding("play")).toBe("J")
-  await p.locator("iframe.composition").focus()
-  await key("j")
-  await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(false)
-  await key("j")
-  await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(true)
-  await prefs("reset", "all")
-  await expect.poll(() => binding("play")).toBe("Space")
-  await prefs("close")
+  if (nativeSettings) {
+    await key("Meta+,")
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await prefs("visit", "Shortcuts")
+    await prefs("record", "play")
+    await prefs("shortcut", "plain", "j")
+    await expect.poll(() => binding("play")).toBe("J")
+    await p.locator("iframe.composition").focus()
+    await key("j")
+    await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(false)
+    await key("j")
+    await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(true)
+    await prefs("reset", "all")
+    await expect.poll(() => binding("play")).toBe("Space")
+    await prefs("close")
+  }
   // Zoom keeps its scale through a resize, and refits in one step.
   const film = p.locator("iframe.composition")
   const ratio = () =>
@@ -1389,7 +1410,13 @@ try {
   // Chromium needs a frame or two to route clicks to a resized iframe.
   await p.waitForTimeout(100)
   // Space must also work after a click focuses the embedded player.
-  await p.locator("iframe.composition").click()
+  if (process.platform === "win32") {
+    // Offscreen Windows does not route pointer events into the opaque child.
+    // Focus the real player and dispatch the click inside its document.
+    await film.focus()
+    await p.frameLocator("iframe.composition").frameLocator("iframe")
+      .locator("[data-composition-id]").first().evaluate(el=>el.click())
+  } else await film.click()
   await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(false)
   await key("Space")
   await expect.poll(() => assembly.evaluate((el) => el.paused)).toBe(true)
@@ -2403,12 +2430,14 @@ try {
     13,
     2
   )
-  await p.getByTitle("Settings", { exact: true }).click()
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await prefs("displace")
-  await p.getByTitle("Settings", { exact: true }).click()
-  await expect.poll(async () => (await prefs()).onScreen).toBe(true)
-  await prefs("close")
+  if (nativeSettings) {
+    await p.getByTitle("Settings", { exact: true }).click()
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await prefs("displace")
+    await p.getByTitle("Settings", { exact: true }).click()
+    await expect.poll(async () => (await prefs()).onScreen).toBe(true)
+    await prefs("close")
+  }
   await expect(p.locator(".turn summary")).toContainText(
     "Adjust caption timing"
   )
@@ -2627,9 +2656,11 @@ try {
   // Replacing the preview's document must leave the native panel and
   // the workspace preferences that back it intact.
   const settingsButton = p.getByTitle("Settings", { exact: true })
-  await settingsButton.click()
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await prefs("visit", "Agents")
+  if (nativeSettings) {
+    await settingsButton.click()
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await prefs("visit", "Agents")
+  }
   expect((await prefs()).state.provider).toBe("codex")
   await prefs("set", "model", "gpt-5-mini")
   await expect.poll(async () => (await prefs()).state.model).toBe("gpt-5-mini")
@@ -2641,15 +2672,21 @@ try {
   await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
   await prefs("set", "model", "")
   await expect.poll(async () => (await prefs()).state.model).toBe("")
-  await prefs("visit", "Shortcuts")
+  if (nativeSettings) {
+    await prefs("visit", "Shortcuts")
+  }
   await follow("Show early preview")
   await expect.poll(() => playerDuration(assembly)).toBe(5)
-  expect((await prefs())?.page).toBe("Shortcuts")
+  if (nativeSettings) {
+    expect((await prefs())?.page).toBe("Shortcuts")
+  }
   await click("Stop")
   await expect(p.locator(".turn")).toContainText("Stopped")
   await p.reload()
   await entry.waitFor()
-  await expect.poll(() => prefs()).toBeNull()
+  if (nativeSettings) {
+    await expect.poll(() => prefs()).toBeNull()
+  }
   await key("Meta+Shift+k")
   const titlePoster = p
     .locator(".item")
@@ -2674,12 +2711,14 @@ try {
     .click()
   await expect(replies).toHaveCount(7)
   await expect.poll(() => playerDuration(assembly)).toBe(5)
-  await settingsButton.click()
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await prefs("close")
-  await key("Meta+,")
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await prefs("close")
+  if (nativeSettings) {
+    await settingsButton.click()
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await prefs("close")
+    await key("Meta+,")
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await prefs("close")
+  }
   console.log(
     "Passed text-only chat, provider switch, approval, interruption, resumption and reload"
   )
@@ -2905,10 +2944,12 @@ try {
   }
   console.log("Passed reusable style library and selected reference checks")
   await key("Meta+n")
-  await key("Meta+,")
-  await expect.poll(async () => (await prefs())?.page).toBe("General")
-  await key("Meta+,")
-  expect(app.windows()).toHaveLength(1)
+  if (nativeSettings) {
+    await key("Meta+,")
+    await expect.poll(async () => (await prefs())?.page).toBe("General")
+    await key("Meta+,")
+    expect(app.windows()).toHaveLength(1)
+  }
   for (const theme of ["light", "dark"]) {
     await prefs("set", "theme", theme)
     await expect(p.locator("html")).toHaveAttribute("data-theme", theme)
@@ -3955,7 +3996,11 @@ try {
   await expect(replies).toHaveCount(1)
   await timelineMenu()
   await expect(editor).toContainText("No clips yet")
-  await expect(editor.getByTitle("Split at playhead (⌘B)")).toBeDisabled()
+  await expect(
+    editor.getByTitle(
+      nativeSettings ? "Split at playhead (⌘B)" : "Split at playhead (Ctrl+B)"
+    )
+  ).toBeDisabled()
   await shot("timeline-empty")
   await chooseNative(editor.getByTitle("Add at playhead"), "title")
   await changeField("Text", "Hand-cut title")

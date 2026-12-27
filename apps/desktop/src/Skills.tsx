@@ -6,10 +6,19 @@ import {
   PlayIcon,
   ArrowLeft01Icon,
   Add01Icon,
+  Scissor01Icon,
+  SparklesIcon,
+  Mic01Icon,
+  BookOpen01Icon,
+  Copy01Icon,
+  Delete02Icon,
+  FolderAddIcon,
+  Layers01Icon,
 } from "@hugeicons/core-free-icons"
 import { Icon } from "./Icon"
 import { WorkspacePage } from "./WorkspacePage"
 import { allMessages, type Video } from "./library"
+import { removePhotoBackground } from "./cutout"
 import "./skills.css"
 
 export type Skill = {
@@ -17,6 +26,38 @@ export type Skill = {
   name: string
   description: string
   group: string
+}
+export type AgentSkill = {
+  slug: string
+  name: string
+  description: string
+  category: string
+  source: string
+  license: string
+  builtin: boolean
+  bytes: number
+}
+export type AgentSkillDetail = AgentSkill & {
+  extras: string[]
+  content: string
+}
+export type PresetCatalog = {
+  platforms: Record<string, unknown>
+  captions: string[]
+  transitions: string[]
+  runtimes: string[]
+  testing?: boolean
+}
+export type StarterTemplate = {
+  slug: string
+  name: string
+  format: string
+  width: number
+  height: number
+  duration: number
+  category: string
+  description: string
+  runtimes: string[]
 }
 export type Result = {
   key?: string
@@ -50,6 +91,7 @@ const examples: Record<number, string> = {
 }
 const options: Record<number, string[]> = {
   32: ["Warm", "Cool"],
+  44: ["9:16", "1:1", "16:9"],
   42: ["9:16", "1:1", "16:9"],
   45: ["Sans", "Serif", "Mono"],
   47: ["en-es", "es-en", "en-fr", "fr-en", "en-hi", "hi-en", "en-zh", "zh-en"],
@@ -100,6 +142,19 @@ export function Skills({
   const [director, setDirector] = useState(false),
     [steps, setSteps] = useState<string[]>([])
   const [catalog, setCatalog] = useState<Skill[]>([])
+  const [tab, setTab] = useState<"tools" | "templates" | "agent">("tools")
+  const [templates, setTemplates] = useState<StarterTemplate[]>([])
+  const [agentSkills, setAgentSkills] = useState<AgentSkill[]>([])
+  const [agentQuery, setAgentQuery] = useState("")
+  const [agentCategory, setAgentCategory] = useState("All")
+  const [activeAgentSkill, setActiveAgentSkill] = useState<AgentSkillDetail>()
+  const [copiedSkill, setCopiedSkill] = useState(false)
+  const [presets, setPresets] = useState<PresetCatalog>()
+  const [captionPreset, setCaptionPreset] = useState("none")
+  const [doodle, setDoodle] = useState(false)
+  const [voText, setVoText] = useState("")
+  const [voVoice, setVoVoice] = useState("af_heart")
+  const [voMedia, setVoMedia] = useState("")
   const [query, search] = useState(""),
     [group, filter] = useState("All"),
     [skill, select] = useState<Skill>()
@@ -110,13 +165,17 @@ export function Skills({
       (video ? allMessages(video) : [])
         .flatMap((m) => m.assets)
         .filter(
-          (a) => a.media && !a.range && /^(video|audio)\//.test(a.mime || "")
+          (a) =>
+            a.media && !a.range && /^(video|audio|image)\//.test(a.mime || "")
         )
         .map((a) => [a.media, a])
     ).values(),
   ]
   const [source, setSource] = useState(""),
     [second, setSecond] = useState("")
+  const draftKey = "desk.photo." + videoId
+  const [shotOrder, setShotOrder] = useState<string[]>([])
+  const [weights, setWeights] = useState<Record<string, number>>({})
   const [brief, setBrief] = useState(""),
     [genre, setGenre] = useState("Auto")
   const [text, setText] = useState(""),
@@ -144,7 +203,41 @@ export function Skills({
   const id = skill?.id || 0
   const available = assets.filter((a) => id === 46 || !a.reference)
   const asset = available.find((a) => a.media === source) || available[0]
-  const others = assets.filter((a) => !a.reference && a.media !== asset?.media)
+  const photo = asset?.mime?.startsWith("image/")
+  const photos = available.filter((a) => a.mime?.startsWith("image/"))
+  const cutoutBases = new Set(
+    photos
+      .filter((a) => /-cutout\.png$/i.test(a.name))
+      .map((a) => a.name.replace(/-cutout\.png$/i, "").toLowerCase())
+  )
+  const boardPhotos = photos.filter(
+    (a) =>
+      /-cutout\.png$/i.test(a.name) ||
+      !cutoutBases.has(a.name.replace(/\.[^.]+$/, "").toLowerCase())
+  )
+  const preserve = !!video?.duration && [20, 30, 45].includes(id) && !director
+  const board =
+    photo && asset
+      ? [
+          ...(boardPhotos.some((a) => a.media === asset.media) ? [asset] : []),
+          ...boardPhotos.filter((a) => a.media !== asset.media),
+        ]
+      : []
+  if (shotOrder.length) {
+    const pos = (media: string) => {
+      const idx = shotOrder.indexOf(media)
+      return idx < 0 ? Number.MAX_SAFE_INTEGER : idx
+    }
+    board.sort((a, b) => pos(a.media!) - pos(b.media!))
+  }
+  const lengths = board.map((a) => weights[a.media!] ?? 1)
+  const total = lengths.reduce((a, b) => a + b, 0)
+  const others = assets.filter(
+    (a) =>
+      !a.reference &&
+      a.media !== asset?.media &&
+      ([9, 17].includes(id) || !a.mime?.startsWith("image/"))
+  )
   const other = others.find((a) => a.media === second) || others[0]
   const brand = "desk.brand." + (video?.project || "global")
   const memory = "desk.director." + (video?.project || "global")
@@ -158,6 +251,18 @@ export function Skills({
       .skills()
       .then(setCatalog)
       .catch((e) => warn(errorText(e)))
+    void window.chop
+      .agentSkills()
+      .then(setAgentSkills)
+      .catch(() => {})
+    void window.chop
+      .presets()
+      .then(setPresets)
+      .catch(() => {})
+    void window.chop
+      .starterTemplates()
+      .then(setTemplates)
+      .catch(() => {})
     return () => {
       if (token.current) void window.chop.skillCancel(token.current)
       if (pending.current) void window.chop.skillDiscard(pending.current)
@@ -212,6 +317,28 @@ export function Skills({
     setText("")
     setColor(s?.id === 25 ? "#00ff00" : "#ffd451")
     setFormat(options[s?.id || 0]?.[0] || "")
+    if (s?.id === 44) {
+      try {
+        const draft = JSON.parse(localStorage.getItem(draftKey) || "null")
+        if (draft) {
+          setText(draft.text)
+          setShotOrder(draft.order)
+          setWeights(draft.weights)
+          setFormat(draft.format)
+          setColor(draft.color)
+          setCaptionPreset(draft.captionPreset || "none")
+          setDoodle(Boolean(draft.doodle))
+          setVoMedia(draft.voiceover || "")
+          change((p) => ({
+            ...p,
+            target: draft.target,
+            strength: draft.strength,
+          }))
+        }
+      } catch {
+        localStorage.removeItem(draftKey)
+      }
+    }
     if (s?.id === 45 && localStorage[brand]) {
       const b = JSON.parse(localStorage[brand])
       setText(b.text)
@@ -219,12 +346,57 @@ export function Skills({
       setFormat(b.format)
     }
   }
+  useEffect(() => {
+    if (!videoId || id !== 44 || !photo) return
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          text,
+          order: shotOrder,
+          weights,
+          format,
+          color,
+          captionPreset,
+          doodle,
+          voiceover: voMedia,
+          target: params.target,
+          strength: params.strength,
+        })
+      )
+    } catch {
+      /* Keep the in-memory draft when storage is full. */
+    }
+  }, [
+    videoId,
+    id,
+    photo,
+    draftKey,
+    text,
+    shotOrder,
+    weights,
+    format,
+    color,
+    captionPreset,
+    doodle,
+    voMedia,
+    params.target,
+    params.strength,
+  ])
   function updateVideo(v: string) {
     reset()
     setSaved("")
+    if (id === 44) select(undefined)
     setVideo(v)
+    setShotOrder([])
+    setWeights({})
+    setText("")
     setSource("")
     setSecond("")
+    setCaptionPreset("none")
+    setDoodle(false)
+    setVoText("")
+    setVoMedia("")
     setSrt("")
     change({ ...params, start: 0, end: 0, keepStart: 0, keepEnd: 0 })
   }
@@ -246,7 +418,9 @@ export function Skills({
           title: files[0].name.replace(/\.[^.]+$/, ""),
           project: video?.project || "",
           time: createdAt(),
-          messages: [{ role: "user", text: "Source footage", assets }],
+          messages: [
+            { role: "assistant", text: "Imported source media", assets },
+          ],
         },
         Object.fromEntries(assets.map((a, i) => [a.id, files[i]])),
         false
@@ -271,6 +445,15 @@ export function Skills({
         media: asset?.media,
         other: other?.media,
         token: key,
+        current: preserve,
+        order: photo && id === 44 ? board.map((a) => a.media) : undefined,
+        weights: photo && id === 44 ? lengths : undefined,
+        captionPreset:
+          photo && id === 44 && captionPreset !== "none"
+            ? captionPreset
+            : undefined,
+        doodle: photo && id === 44 && doodle ? true : undefined,
+        voiceover: photo && id === 44 && voMedia ? voMedia : undefined,
         text,
         color,
         format,
@@ -299,6 +482,93 @@ export function Skills({
       const v = await window.chop.skillApply(result.key)
       pending.current = ""
       finish(v)
+    } catch (e) {
+      warn(errorText(e))
+    } finally {
+      setBusy("")
+    }
+  }
+  async function cutoutPhoto(targetMedia: string, targetName: string) {
+    if (!videoId) return
+    setBusy("Cutting out product")
+    warn("")
+    try {
+      const png = await removePhotoBackground(videoId, targetMedia, (s) =>
+        setBusy(s)
+      )
+      const saved = await window.chop.saveCutout(videoId, targetName, png)
+      add(saved.video)
+      const newMedia = saved.asset.media!
+      const list = board.map((b) =>
+        b.media === targetMedia ? newMedia : b.media!
+      )
+      if (!list.includes(newMedia)) list.unshift(newMedia)
+      setShotOrder(list)
+      setWeights((prev) =>
+        prev[targetMedia] !== undefined
+          ? { ...prev, [newMedia]: prev[targetMedia] }
+          : prev
+      )
+      if (asset?.media === targetMedia) setSource(newMedia)
+    } catch (e) {
+      warn(errorText(e))
+    } finally {
+      setBusy("")
+    }
+  }
+  async function createVoiceover() {
+    if (!videoId || !voText.trim()) return
+    setBusy("Generating local voiceover")
+    warn("")
+    try {
+      const saved = await window.chop.voiceover(videoId, voText.trim(), voVoice)
+      add(saved.video)
+      setVoMedia(saved.asset.media!)
+    } catch (e) {
+      warn(errorText(e))
+    } finally {
+      setBusy("")
+    }
+  }
+  async function openAgentSkill(slug: string) {
+    warn("")
+    setCopiedSkill(false)
+    try {
+      setActiveAgentSkill(await window.chop.readAgentSkill(slug))
+    } catch (e) {
+      warn(errorText(e))
+    }
+  }
+  async function importSkillFolder() {
+    warn("")
+    try {
+      const added = await window.chop.importAgentSkill()
+      if (!added) return
+      setAgentSkills(await window.chop.agentSkills())
+      await openAgentSkill(added.slug)
+    } catch (e) {
+      warn(errorText(e))
+    }
+  }
+  async function deleteCustomSkill(slug: string) {
+    warn("")
+    try {
+      await window.chop.removeAgentSkill(slug)
+      setActiveAgentSkill(undefined)
+      setAgentSkills(await window.chop.agentSkills())
+    } catch (e) {
+      warn(errorText(e))
+    }
+  }
+  async function applyTemplate(slug: string) {
+    setBusy("Creating from template")
+    warn("")
+    try {
+      const created = await window.chop.createTemplate(
+        slug,
+        video?.project || ""
+      )
+      finish(created)
     } catch (e) {
       warn(errorText(e))
     } finally {
@@ -352,16 +622,61 @@ export function Skills({
     <WorkspacePage close={close}>
       <div className="skills">
         <div className="skills-bar">
-          {skill && (
+          {(skill || activeAgentSkill) && (
             <button
-              title="All skills"
+              title={skill ? "All skills" : "All agent skills"}
               disabled={!!busy}
-              onClick={() => choose()}
+              onClick={() => {
+                if (skill) choose()
+                else setActiveAgentSkill(undefined)
+              }}
             >
               <Icon icon={ArrowLeft01Icon} size={18} />
             </button>
           )}
-          <h1>{skill?.name || "Editing skills"}</h1>
+          <h1>
+            {skill?.name ||
+              activeAgentSkill?.name ||
+              (tab === "agent"
+                ? "Agent skills"
+                : tab === "templates"
+                  ? "Starter templates"
+                  : "Editing skills")}
+          </h1>
+          {!skill && !activeAgentSkill && (
+            <div
+              className="skills-tabs"
+              role="group"
+              aria-label="Skills view"
+            >
+              <button
+                aria-pressed={tab === "tools"}
+                onClick={() => setTab("tools")}
+              >
+                Tools
+              </button>
+              <button
+                aria-pressed={tab === "templates"}
+                onClick={() => setTab("templates")}
+              >
+                <Icon icon={Layers01Icon} size={15} />
+                Templates ({templates.length})
+              </button>
+              <button
+                aria-pressed={tab === "agent"}
+                onClick={() => {
+                  setTab("agent")
+                  void window.chop
+                    .agentSkills()
+                    .then(setAgentSkills)
+                    .catch(() => {})
+                }}
+              >
+                <Icon icon={BookOpen01Icon} size={15} />
+                Agent skills ({agentSkills.length})
+              </button>
+            </div>
+          )}
           <button
             title="Close skills"
             disabled={busy === "Saving"}
@@ -370,7 +685,129 @@ export function Skills({
             <Icon icon={Cancel01Icon} size={18} />
           </button>
         </div>
-        <div className="skills-body" key={id}>
+        <div className="skills-body" key={tab + ":" + id + ":" + (activeAgentSkill?.slug || "")}>
+          {tab === "templates" && !skill ? (
+            <>
+              <p>
+                Ready-to-edit HyperFrames compositions bundled with offline
+                runtimes (Rough.js, PyCaps captions, and GLSL WebGL
+                transitions). Open one to customize on the timeline or ask Codex
+                or Claude to adapt it to your brand.
+              </p>
+              <div className="skill-grid">
+                {templates.map((t) => (
+                  <button
+                    className="agent-skill-card"
+                    key={t.slug}
+                    disabled={!!busy}
+                    onClick={() => applyTemplate(t.slug)}
+                  >
+                    <small>
+                      {t.category} · {t.format} · {t.duration}s
+                    </small>
+                    <strong>{t.name}</strong>
+                    <span>{t.description}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : tab === "agent" && !skill ? (
+            activeAgentSkill ? (
+              <div className="agent-skill-detail">
+                <div className="skills-row">
+                  <span className="skill-badge">
+                    {activeAgentSkill.category}
+                  </span>
+                  <span className="skill-badge">
+                    {activeAgentSkill.source} · {activeAgentSkill.license}
+                  </span>
+                  <button
+                    className="desk-primary"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(
+                        `Use the ${activeAgentSkill.slug} skill (read-skill ${activeAgentSkill.slug}) for this edit: `
+                      )
+                      setCopiedSkill(true)
+                    }}
+                  >
+                    <Icon icon={Copy01Icon} size={15} />
+                    {copiedSkill ? "Copied prompt" : "Copy skill prompt"}
+                  </button>
+                  {!activeAgentSkill.builtin && (
+                    <button
+                      onClick={() => deleteCustomSkill(activeAgentSkill.slug)}
+                    >
+                      <Icon icon={Delete02Icon} size={15} />
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p>{activeAgentSkill.description}</p>
+                <pre className="skill-markdown">{activeAgentSkill.content}</pre>
+              </div>
+            ) : (
+              <>
+                <p>
+                  Playbooks automatically available to Codex and Claude via{" "}
+                  <code>creative-tools</code> (HyperFrames, motion design,
+                  captions, GL transitions, product cutouts, Rough.js, Lottie,
+                  and local voiceover). Import any local <code>SKILL.md</code>{" "}
+                  folder to add your own.
+                </p>
+                <div className="skills-row">
+                  <Icon icon={Search01Icon} size={17} />
+                  <input
+                    type="search"
+                    aria-label="Search agent skills"
+                    placeholder="Search agent skills"
+                    value={agentQuery}
+                    onChange={(e) => setAgentQuery(e.target.value)}
+                  />
+                  <select
+                    aria-label="Skill category"
+                    value={agentCategory}
+                    onChange={(e) => setAgentCategory(e.target.value)}
+                  >
+                    {[
+                      "All",
+                      ...new Set(agentSkills.map((s) => s.category)),
+                    ].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                  <button onClick={importSkillFolder}>
+                    <Icon icon={FolderAddIcon} size={16} />
+                    Import skill folder
+                  </button>
+                </div>
+                <div className="skill-grid">
+                  {agentSkills
+                    .filter(
+                      (s) =>
+                        (agentCategory === "All" ||
+                          s.category === agentCategory) &&
+                        (s.name + " " + s.slug + " " + s.description)
+                          .toLowerCase()
+                          .includes(agentQuery.trim().toLowerCase())
+                    )
+                    .map((s) => (
+                      <button
+                        className="agent-skill-card"
+                        key={s.slug}
+                        onClick={() => openAgentSkill(s.slug)}
+                      >
+                        <small>
+                          {s.category} · {s.license}
+                        </small>
+                        <strong>{s.name}</strong>
+                        <span>{s.description}</span>
+                      </button>
+                    ))}
+                </div>
+              </>
+            )
+          ) : (
+            <>
           <fieldset disabled={!!busy || !!result}>
             <div className="skills-row">
               <label>
@@ -393,6 +830,7 @@ export function Skills({
                   value={asset?.media || ""}
                   onChange={(e) => {
                     setSource(e.target.value)
+                    setShotOrder([])
                     setSrt("")
                   }}
                 >
@@ -407,7 +845,7 @@ export function Skills({
               <input
                 hidden
                 type="file"
-                accept="video/*,audio/*"
+                accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/avif"
                 multiple
                 ref={picker}
                 onChange={(e) => {
@@ -430,7 +868,11 @@ export function Skills({
                 <div className="skills-row">
                   <input
                     aria-label="Editing brief"
-                    placeholder="Describe a goal, like cleaner interview audio"
+                    placeholder={
+                      photo
+                        ? "Try a 15 second vertical product ad"
+                        : "Describe a goal, like cleaner interview audio"
+                    }
                     value={brief}
                     onChange={(e) => setBrief(e.target.value)}
                   />
@@ -449,6 +891,22 @@ export function Skills({
                     className="desk-primary"
                     disabled={!asset}
                     onClick={() => {
+                      if (
+                        photo ||
+                        genre === "Product" ||
+                        (genre === "Auto" &&
+                          /\b(product|ugc|advert|ad|promo)\b/i.test(brief))
+                      ) {
+                        choose(catalog[43])
+                        const seconds = brief.match(
+                          /\b(\d{1,3})[ -]*(?:s|sec|seconds?)\b/i
+                        )
+                        if (seconds && Number(seconds[1]))
+                          change((p) => ({ ...p, target: Number(seconds[1]) }))
+                        const aspect = brief.match(/16:9|1:1|9:16/)
+                        if (aspect) setFormat(aspect[0])
+                        return
+                      }
                       const pref = localStorage.getItem(memory)
                       if (pref && !brief.trim() && genre === "Auto") {
                         const plan = JSON.parse(pref)
@@ -487,7 +945,7 @@ export function Skills({
                   >
                     Plan an edit
                   </button>
-                  {suggestions.map(
+                  {(photo ? [44, 46] : suggestions).map(
                     (n) =>
                       catalog[n - 1] && (
                         <button key={n} onClick={() => choose(catalog[n - 1])}>
@@ -532,208 +990,369 @@ export function Skills({
             <>
               <p>
                 {skill.description}{" "}
-                {![10, 12, 46, 48, 49, 50].includes(id) &&
-                  "Builds a separate cut from the original media. Existing timeline layers stay in your current cut."}
+                {preserve
+                  ? "Adds an editable layer to a copy of the current cut."
+                  : ![10, 12, 46, 48, 49, 50].includes(id) &&
+                    "Builds a separate cut from the original media. Existing timeline layers stay in your current cut."}
               </p>
-              {!asset && <p>Import a video or audio file to begin.</p>}
-              {asset && !result && (
-                <fieldset disabled={!!busy}>
-                  {director && (
-                    <section className="director">
-                      <h2>Director · edit plan</h2>
-                      <p>
-                        Choose a base cut and the extra steps to include. Change
-                        the plan and preview again to compare versions.
-                      </p>
-                      <div className="skills-row">
-                        {[1, 2, 6, 16].map((n) => (
+              {!asset && <p>Import photos, video or audio to begin.</p>}
+              {photo && !preserve && id !== 44 && id !== 46 && (
+                <p>
+                  This skill needs footage.{" "}
+                  <button onClick={() => choose(catalog[43])}>
+                    Make a photo ad
+                  </button>
+                </p>
+              )}
+              {asset &&
+                (preserve || !photo || id === 44 || id === 46) &&
+                !result && (
+                  <fieldset disabled={!!busy}>
+                    {director && (
+                      <section className="director">
+                        <h2>Director · edit plan</h2>
+                        <p>
+                          Choose a base cut and the extra steps to include.
+                          Change the plan and preview again to compare versions.
+                        </p>
+                        <div className="skills-row">
+                          {[1, 2, 6, 16].map((n) => (
+                            <button
+                              key={n}
+                              aria-pressed={n === id}
+                              onClick={() => select(catalog[n - 1])}
+                            >
+                              {catalog[n - 1].name}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="skills-row">
+                          {Object.entries({
+                            balance: "Auto color",
+                            voice: "Clean dialogue",
+                            vertical: "Vertical 9:16",
+                            captions: "Captions",
+                          }).map(([k, v]) => (
+                            <button
+                              key={k}
+                              aria-pressed={steps.includes(k)}
+                              onClick={() =>
+                                setSteps((prev) =>
+                                  prev.includes(k)
+                                    ? prev.filter((x) => x !== k)
+                                    : [...prev, k]
+                                )
+                              }
+                            >
+                              {v}
+                            </button>
+                          ))}
+                        </div>
+                        <p>
+                          Keep this source range intact. Leave both at zero to
+                          skip.
+                        </p>
+                        <div className="skills-row">
+                          {number("keepStart", "Keep from (s)")}
+                          {number("keepEnd", "Keep until (s)")}
+                        </div>
+                        <div className="skills-row">
                           <button
-                            key={n}
-                            aria-pressed={n === id}
-                            onClick={() => select(catalog[n - 1])}
-                          >
-                            {catalog[n - 1].name}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="skills-row">
-                        {Object.entries({
-                          balance: "Auto color",
-                          voice: "Clean dialogue",
-                          vertical: "Vertical 9:16",
-                          captions: "Captions",
-                        }).map(([k, v]) => (
-                          <button
-                            key={k}
-                            aria-pressed={steps.includes(k)}
-                            onClick={() =>
-                              setSteps((prev) =>
-                                prev.includes(k)
-                                  ? prev.filter((x) => x !== k)
-                                  : [...prev, k]
+                            onClick={() => {
+                              localStorage.setItem(
+                                memory,
+                                JSON.stringify({
+                                  id,
+                                  steps,
+                                  strength: params.strength,
+                                  target: params.target,
+                                })
                               )
-                            }
+                              setSaved("Saved for empty briefs in Auto mode.")
+                            }}
                           >
-                            {v}
+                            Remember plan
                           </button>
-                        ))}
-                      </div>
-                      <p>
-                        Keep this source range intact. Leave both at zero to
-                        skip.
-                      </p>
-                      <div className="skills-row">
-                        {number("keepStart", "Keep from (s)")}
-                        {number("keepEnd", "Keep until (s)")}
-                      </div>
-                      <div className="skills-row">
-                        <button
-                          onClick={() => {
-                            localStorage.setItem(
-                              memory,
-                              JSON.stringify({
-                                id,
-                                steps,
-                                strength: params.strength,
-                                target: params.target,
-                              })
-                            )
-                            setSaved("Saved for empty briefs in Auto mode.")
-                          }}
-                        >
-                          Remember plan
-                        </button>
-                        <button
-                          onClick={() => {
-                            localStorage.removeItem(memory)
-                            setSaved("Project plan cleared.")
-                          }}
-                        >
-                          Forget plan
-                        </button>
-                        <span role="status">{saved}</span>
-                      </div>
-                    </section>
-                  )}
-                  {(director ||
-                    [25, 26, 31, 32, 33, 34, 35, 36, 37, 38, 40].includes(
-                      id
-                    )) && (
-                    <button aria-pressed={gpu} onClick={() => setGpu(!gpu)}>
-                      GPU encoding · {gpu ? "Auto with CPU fallback" : "Off"}
-                    </button>
-                  )}
-                  {pairs.includes(id) && (
-                    <label>
-                      Second source
-                      <select
-                        value={other?.media || ""}
-                        onChange={(e) => setSecond(e.target.value)}
-                      >
-                        {!other && <option>Import both files together</option>}
-                        {others.map((a) => (
-                          <option key={a.media} value={a.media}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <div className="skills-row">
-                    {number("start", "From (s)")}
-                    {number("end", "To (0 = end)")}
-                    {[1, 16, 19, 41, 44].includes(id) &&
-                      number("target", "Target (s)")}
-                    {number("strength", "Strength (%)", 100)}
-                  </div>
-                  <div className="skills-row">
-                    {[24, 29].includes(id) && (
-                      <>
-                        {number("x", "X (%)", 100)}
-                        {number("y", "Y (%)", 100)}
-                      </>
+                          <button
+                            onClick={() => {
+                              localStorage.removeItem(memory)
+                              setSaved("Project plan cleared.")
+                            }}
+                          >
+                            Forget plan
+                          </button>
+                          <span role="status">{saved}</span>
+                        </div>
+                      </section>
                     )}
-                    {options[id] && (
+                    {(director ||
+                      [25, 26, 31, 32, 33, 34, 35, 36, 37, 38, 40].includes(
+                        id
+                      )) && (
+                      <button aria-pressed={gpu} onClick={() => setGpu(!gpu)}>
+                        GPU encoding · {gpu ? "Auto with CPU fallback" : "Off"}
+                      </button>
+                    )}
+                    {pairs.includes(id) && (
                       <label>
-                        Format
+                        Second source
                         <select
-                          value={format}
-                          onChange={(e) => setFormat(e.target.value)}
+                          value={other?.media || ""}
+                          onChange={(e) => setSecond(e.target.value)}
                         >
-                          {options[id].map((v) => (
-                            <option key={v}>{v}</option>
+                          {!other && (
+                            <option>Import both files together</option>
+                          )}
+                          {others.map((a) => (
+                            <option key={a.media} value={a.media}>
+                              {a.name}
+                            </option>
                           ))}
                         </select>
                       </label>
                     )}
-                    {[
-                      17, 19, 20, 21, 22, 24, 25, 28, 29, 30, 43, 44, 45,
-                    ].includes(id) && (
+                    <div className="skills-row">
+                      {!photo && !preserve && number("start", "From (s)")}
+                      {!photo && !preserve && number("end", "To (0 = end)")}
+                      {[1, 16, 19, 41, 44].includes(id) &&
+                        number("target", "Target (s)")}
+                      {!preserve &&
+                        id !== 46 &&
+                        number(
+                          "strength",
+                          photo ? "Motion (%)" : "Strength (%)",
+                          100
+                        )}
+                    </div>
+                    <div className="skills-row">
+                      {[24, 29].includes(id) && (
+                        <>
+                          {number("x", "X (%)", 100)}
+                          {number("y", "Y (%)", 100)}
+                        </>
+                      )}
+                      {options[id] && (
+                        <label>
+                          Format
+                          <select
+                            value={format}
+                            onChange={(e) => setFormat(e.target.value)}
+                          >
+                            {options[id].map((v) => (
+                              <option key={v}>{v}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {[
+                        17, 19, 20, 21, 22, 24, 25, 28, 29, 30, 43, 44, 45,
+                      ].includes(id) && (
+                        <label>
+                          {id === 25 ? "Key color" : "Accent"}
+                          <input
+                            type="color"
+                            value={color}
+                            onChange={(e) => setColor(e.target.value)}
+                          />
+                        </label>
+                      )}
+                    </div>
+                    {(speech.includes(id) ||
+                      (director && steps.includes("captions"))) && (
+                      <>
+                        <label>
+                          Import SRT or WebVTT · approximate word timing
+                          <input
+                            type="file"
+                            accept=".srt,.vtt"
+                            onChange={async (e) =>
+                              setSrt((await e.target.files?.[0]?.text()) || "")
+                            }
+                          />
+                        </label>
+                        <button onClick={transcribe}>
+                          Transcribe English locally · first use downloads 488
+                          MB
+                        </button>
+                      </>
+                    )}
+                    {photo && id === 44 && (
+                      <section className="director">
+                        <h2>Storyboard</h2>
+                        <p>
+                          Set the order and relative length of each shot. The
+                          total stays at {params.target}s.
+                        </p>
+                        {board.map((a, i) => (
+                          <div key={a.media} className="shot-row">
+                            <img
+                              src={"chop://" + videoId + "/assets/" + a.media}
+                              alt=""
+                            />
+                            <span>{a.name}</span>
+                            <select
+                              aria-label={"Position of " + a.name}
+                              value={i}
+                              onChange={(e) => {
+                                const list = board.map((b) => b.media!)
+                                const [moved] = list.splice(i, 1)
+                                list.splice(Number(e.target.value), 0, moved)
+                                setShotOrder(list)
+                              }}
+                            >
+                              {board.map((b, j) => (
+                                <option key={b.media} value={j}>
+                                  Shot {j + 1}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              aria-label={"Length of " + a.name}
+                              value={lengths[i]}
+                              onChange={(e) =>
+                                setWeights({
+                                  ...weights,
+                                  [a.media!]: Number(e.target.value),
+                                })
+                              }
+                            >
+                              <option value={0.5}>Short</option>
+                              <option value={1}>Regular</option>
+                              <option value={2}>Long</option>
+                            </select>
+                            <strong>
+                              {((params.target * lengths[i]) / total).toFixed(
+                                1
+                              )}
+                              s
+                            </strong>
+                            <button
+                              type="button"
+                              className="cutout-btn"
+                              aria-label={"Cut out " + a.name}
+                              title="Remove background locally (WebGPU/WASM)"
+                              disabled={/-cutout\.png$/i.test(a.name)}
+                              onClick={() => cutoutPhoto(a.media!, a.name)}
+                            >
+                              <Icon icon={Scissor01Icon} size={14} />
+                              {/-cutout\.png$/i.test(a.name)
+                                ? "Cutout"
+                                : "Cut out"}
+                            </button>
+                          </div>
+                        ))}
+                        <div className="skills-row">
+                          <label>
+                            Caption style
+                            <select
+                              aria-label="Caption style"
+                              value={captionPreset}
+                              onChange={(e) => setCaptionPreset(e.target.value)}
+                            >
+                              <option value="none">Clean (Default)</option>
+                              {(presets?.captions || []).map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <button
+                            type="button"
+                            aria-pressed={doodle}
+                            onClick={() => setDoodle(!doodle)}
+                          >
+                            <Icon icon={SparklesIcon} size={15} />
+                            Doodle accent (Rough.js)
+                          </button>
+                        </div>
+                        <div className="skills-row">
+                          <label>
+                            Local voiceover (Kokoro TTS · offline)
+                            <input
+                              aria-label="Voiceover narration"
+                              placeholder="Optional spoken script for this ad"
+                              value={voText}
+                              onChange={(e) => setVoText(e.target.value)}
+                            />
+                          </label>
+                          <select
+                            aria-label="Voiceover voice"
+                            value={voVoice}
+                            onChange={(e) => setVoVoice(e.target.value)}
+                          >
+                            <option value="af_heart">Heart (US F)</option>
+                            <option value="af_bella">Bella (US F)</option>
+                            <option value="af_nova">Nova (US F)</option>
+                            <option value="am_adam">Adam (US M)</option>
+                            <option value="am_michael">Michael (US M)</option>
+                            <option value="bf_emma">Emma (UK F)</option>
+                            <option value="bm_george">George (UK M)</option>
+                          </select>
+                          <button
+                            type="button"
+                            disabled={!voText.trim()}
+                            onClick={createVoiceover}
+                          >
+                            <Icon icon={Mic01Icon} size={15} />
+                            {voMedia ? "Regenerate voice" : "Add voiceover"}
+                          </button>
+                        </div>
+                        {voMedia && (
+                          <div className="skills-row">
+                            <span role="status">
+                              Local voiceover attached to storyboard.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setVoMedia("")}
+                            >
+                              Clear voiceover
+                            </button>
+                          </div>
+                        )}
+                      </section>
+                    )}
+                    {examples[id] && (
                       <label>
-                        {id === 25 ? "Key color" : "Accent"}
-                        <input
-                          type="color"
-                          value={color}
-                          onChange={(e) => setColor(e.target.value)}
+                        {examples[id]}
+                        <textarea
+                          rows={3}
+                          value={text}
+                          onChange={(e) => {
+                            warn("")
+                            setText(e.target.value)
+                          }}
                         />
                       </label>
                     )}
-                  </div>
-                  {(speech.includes(id) ||
-                    (director && steps.includes("captions"))) && (
-                    <>
-                      <label>
-                        Import SRT or WebVTT · approximate word timing
-                        <input
-                          type="file"
-                          accept=".srt,.vtt"
-                          onChange={async (e) =>
-                            setSrt((await e.target.files?.[0]?.text()) || "")
+                    {id === 45 && (
+                      <div className="skills-row">
+                        <button
+                          onClick={() =>
+                            localStorage.setItem(
+                              brand,
+                              JSON.stringify({ text, color, format })
+                            )
                           }
-                        />
-                      </label>
-                      <button onClick={transcribe}>
-                        Transcribe English locally · first use downloads 488 MB
-                      </button>
-                    </>
-                  )}
-                  {examples[id] && (
-                    <label>
-                      {examples[id]}
-                      <textarea
-                        rows={3}
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                      />
-                    </label>
-                  )}
-                  {id === 45 && (
-                    <div className="skills-row">
-                      <button
-                        onClick={() =>
-                          localStorage.setItem(
-                            brand,
-                            JSON.stringify({ text, color, format })
-                          )
-                        }
-                      >
-                        Save brand
-                      </button>
-                      <button
-                        onClick={() => {
-                          localStorage.removeItem(brand)
-                          setText("")
-                        }}
-                      >
-                        Forget brand
-                      </button>
-                    </div>
-                  )}
-                  <button className="desk-primary" onClick={preview}>
-                    Preview skill
-                  </button>
-                </fieldset>
-              )}
+                        >
+                          Save brand
+                        </button>
+                        <button
+                          onClick={() => {
+                            localStorage.removeItem(brand)
+                            setText("")
+                          }}
+                        >
+                          Forget brand
+                        </button>
+                      </div>
+                    )}
+                    <button className="desk-primary" onClick={preview}>
+                      Preview skill
+                    </button>
+                  </fieldset>
+                )}
               {result && (
                 <>
                   {result.key && (
@@ -741,7 +1360,25 @@ export function Skills({
                       <div className="skill-compare">
                         <label>
                           Original
-                          <video controls ref={original} src={asset?.src} />
+                          {preserve ? (
+                            <iframe
+                              title="Current cut"
+                              sandbox="allow-scripts allow-same-origin"
+                              src={"chop://" + videoId + "/player.html"}
+                            />
+                          ) : photo ? (
+                            <img
+                              alt={board[0]?.name}
+                              src={
+                                "chop://" +
+                                videoId +
+                                "/assets/" +
+                                board[0]?.media
+                              }
+                            />
+                          ) : (
+                            <video controls ref={original} src={asset?.src} />
+                          )}
                         </label>
                         <label>
                           New cut
@@ -808,6 +1445,8 @@ export function Skills({
                   </button>
                 </>
               )}
+            </>
+          )}
             </>
           )}
           {busy && (
